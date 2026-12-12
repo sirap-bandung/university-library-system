@@ -1,7 +1,15 @@
-<header class="sticky-top">
-    <nav class="navbar md:navbar-expand bg-1">
-        <div class="container-fluid">
-            {% block content %}{% endblock %}
-        </div>
-    </nav>
-</header>
+{% props variant = 'default' %}
+
+{% if variant == 'home' %}
+    <style>
+        .library-topbar { min-height: 82px; display: flex; align-items: center; gap: 18px; padding: 16px 30px; background: #fff; border-bottom: 1px solid #e9edf3; }
+        .university-label { min-width: 145px; padding-left: 18px; border-left: 1px solid #dce2ec; color: #182944; font-size: 17px; font-weight: 650; white-space: nowrap; }
+        .header-action { display: inline-flex; align-items: center; gap: 8px; padding: 10px 13px; border: 1px solid #dfe4ed; border-radius: 10px; background: #fff; color: #34415a; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; }
+        .header-action svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        @media (max-width: 760px) { .library-topbar { min-height: 68px; flex-wrap: wrap; gap: 10px; padding: 12px 15px; } .university-label, .header-action { display: none; } }
+    </style>
+{% endif %}
+
+{% if variant == 'home' %}<header class="library-topbar">{% else %}<header class="sticky-top"><nav class="navbar md:navbar-expand bg-1"><div class="container-fluid">{% endif %}
+    {% block content %}{% endblock %}
+{% if variant == 'home' %}</header>{% else %}</div></nav></header>{% endif %}

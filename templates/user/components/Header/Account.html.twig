@@ -1,21 +1,61 @@
-{% if app.user %}
-    <div>
-        <button type="button" class="nav-link text-nowrap" data-bs-toggle="menu" aria-expanded="false">
-            <i class="fa-solid fa-user" aria-hidden="true"></i> My Account
-        </button>
-        <div class="menu">
-            <a class="menu-item" href="{{ path('app_profile') }}">My Account</a>
-            <a class="menu-item" href="/borrow/history">My Borrows</a>
-            <a class="menu-item" href="/facility/history">My Bookings</a>
-            <a class="menu-item" href="/enquiry/history">My Enquiries</a>
-            <a class="menu-item" href="/book/history">My Browsing History</a>
-            {% if 'ROLE_ADMIN' in app.user.roles %}
-                <a class="menu-item" href="/admin">Admin</a>
-            {% endif %}
-            <hr class="menu-divider">
-            <a class="menu-item" href="/logout">Logout</a>
+{% props variant = 'default' %}
+
+{% if variant == 'home' %}
+    <style>
+        .home-account-menu { position: relative; flex: 0 0 auto; }
+        .username-trigger { display: flex; align-items: center; gap: 9px; padding: 9px 11px; border: 0; border-radius: 10px; background: transparent; color: #34415a; font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
+        .username-trigger:hover, .username-trigger[aria-expanded="true"] { background: #f2f5fb; }
+        .username-trigger svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .home-account-menu .menu { right: 0; left: auto; z-index: 20; min-width: 225px; margin-top: 8px; padding: 8px; border: 1px solid #e9edf3; border-radius: 14px; background: #fff; box-shadow: 0 16px 38px rgb(35 50 75 / 16%); color: #26334d; }
+        .home-account-menu .menu-item { display: block; padding: 10px 12px; border-radius: 9px; color: #43516a; font-size: 14px; text-decoration: none; }
+        .home-account-menu .menu-item:hover { background: #f0f5fd; color: #145cf4; }
+        .home-account-menu .menu-divider { margin: 7px 5px; border-color: #e9edf3; opacity: 1; }
+        .home-login-link { margin-left: 0; padding: 10px 17px; border-radius: 999px; background: #145cf4; color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+        .home-login-link:hover { background: #0d4ed7; color: #fff; }
+        @media (max-width: 760px) { .home-account-menu, .home-login-link { margin-left: auto; } }
+    </style>
+    {% if app.user %}
+        <div class="home-account-menu">
+            <button class="username-trigger" type="button" data-bs-toggle="menu" aria-expanded="false">
+                {{ app.user.username }}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="menu">
+                <a class="menu-item" href="{{ path('app_profile') }}">My Account</a>
+                <a class="menu-item" href="/borrow/history">My Borrows</a>
+                <a class="menu-item" href="/facility/history">My Bookings</a>
+                <a class="menu-item" href="/enquiry/history">My Enquiries</a>
+                <a class="menu-item" href="/book/history">My Browsing History</a>
+                {% if 'ROLE_ADMIN' in app.user.roles %}
+                    <a class="menu-item" href="/admin">Admin</a>
+                {% endif %}
+                <hr class="menu-divider">
+                <a class="menu-item" href="{{ path('app_logout') }}">Logout</a>
+            </div>
         </div>
-    </div>
+    {% else %}
+        <a class="home-login-link" href="{{ path('app_login') }}">Login</a>
+    {% endif %}
 {% else %}
-    <twig:NavLink href="/login">Login</twig:NavLink>
+    {% if app.user %}
+        <div>
+            <button type="button" class="nav-link text-nowrap" data-bs-toggle="menu" aria-expanded="false">
+                <i class="fa-solid fa-user" aria-hidden="true"></i> My Account
+            </button>
+            <div class="menu">
+                <a class="menu-item" href="{{ path('app_profile') }}">My Account</a>
+                <a class="menu-item" href="/borrow/history">My Borrows</a>
+                <a class="menu-item" href="/facility/history">My Bookings</a>
+                <a class="menu-item" href="/enquiry/history">My Enquiries</a>
+                <a class="menu-item" href="/book/history">My Browsing History</a>
+                {% if 'ROLE_ADMIN' in app.user.roles %}
+                    <a class="menu-item" href="/admin">Admin</a>
+                {% endif %}
+                <hr class="menu-divider">
+                <a class="menu-item" href="/logout">Logout</a>
+            </div>
+        </div>
+    {% else %}
+        <twig:NavLink href="/login">Login</twig:NavLink>
+    {% endif %}
 {% endif %}

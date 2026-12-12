@@ -7,28 +7,7 @@
         body { margin: 0; background: #e9edf5; color: #17233b; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
         .library-home { min-height: 100vh; padding: 0; background: #e9edf5; }
         .library-dashboard { width: 100%; min-height: 100vh; margin: 0; overflow: hidden; background: #f3f5f9; }
-        .library-brand { display: flex; align-items: center; gap: 10px; margin: 0; color: #142443; font-size: 23px; font-weight: 750; text-decoration: none; white-space: nowrap; }
-        .brand-mark { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 11px; background: #145cf4; color: #fff; }
-        .brand-mark svg { width: 21px; height: 21px; }
-        .university-label { min-width: 145px; padding-left: 18px; border-left: 1px solid #dce2ec; color: #182944; font-size: 17px; font-weight: 650; white-space: nowrap; }
         .library-app { min-width: 0; display: flex; flex-direction: column; }
-        .library-topbar { min-height: 82px; display: flex; align-items: center; gap: 18px; padding: 16px 30px; background: #fff; border-bottom: 1px solid #e9edf3; }
-        .library-search { position: relative; width: min(100%, 470px); margin: 0 auto; }
-        .library-search svg { position: absolute; top: 50%; left: 15px; width: 19px; height: 19px; transform: translateY(-50%); fill: none; stroke: #8792a6; stroke-width: 2; stroke-linecap: round; }
-        .library-search input { width: 100%; height: 46px; padding: 0 16px 0 44px; border: 1px solid #edf0f6; border-radius: 12px; outline: none; background: #f2f5fb; color: #26334d; font: inherit; font-size: 14px; }
-        .library-search input:focus { border-color: #8eb1ff; box-shadow: 0 0 0 3px rgb(20 92 244 / 10%); }
-        .home-account-menu { position: relative; flex: 0 0 auto; }
-        .username-trigger { display: flex; align-items: center; gap: 9px; padding: 9px 11px; border: 0; border-radius: 10px; background: transparent; color: #34415a; font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
-        .username-trigger:hover, .username-trigger[aria-expanded="true"] { background: #f2f5fb; }
-        .username-trigger svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-        .home-account-menu .menu { right: 0; left: auto; z-index: 20; min-width: 225px; margin-top: 8px; padding: 8px; border: 1px solid #e9edf3; border-radius: 14px; background: #fff; box-shadow: 0 16px 38px rgb(35 50 75 / 16%); color: #26334d; }
-        .home-account-menu .menu-item { display: block; padding: 10px 12px; border-radius: 9px; color: #43516a; font-size: 14px; text-decoration: none; }
-        .home-account-menu .menu-item:hover { background: #f0f5fd; color: #145cf4; }
-        .home-account-menu .menu-divider { margin: 7px 5px; border-color: #e9edf3; opacity: 1; }
-        .home-login-link { margin-left: 0; padding: 10px 17px; border-radius: 999px; background: #145cf4; color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; }
-        .home-login-link:hover { background: #0d4ed7; color: #fff; }
-        .header-action { display: inline-flex; align-items: center; gap: 8px; padding: 10px 13px; border: 1px solid #dfe4ed; border-radius: 10px; background: #fff; color: #34415a; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; }
-        .header-action svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
         .primary-nav { display: flex; align-items: center; gap: 28px; min-height: 54px; padding: 0 30px; overflow-x: auto; background: #092a59; }
         .primary-nav a { flex: 0 0 auto; color: #fff; font-size: 14px; font-weight: 650; text-decoration: none; }
         .primary-nav a:hover { color: #bcd3ff; }
@@ -65,10 +44,6 @@
         @media (max-width: 1100px) { .library-content { grid-template-columns: 1fr; } }
         @media (max-width: 760px) {
             .library-home { padding: 0; }
-            .library-topbar { min-height: 68px; flex-wrap: wrap; gap: 10px; padding: 12px 15px; }
-            .university-label, .header-action { display: none; }
-            .library-search { order: 2; width: 100%; }
-            .home-account-menu, .home-login-link { margin-left: auto; }
             .primary-nav { gap: 20px; min-height: 48px; padding: 0 15px; }
             .quick-links { justify-content: flex-start; gap: 22px; overflow-x: auto; min-height: 58px; padding: 10px 15px; }
             .quick-links a { font-size: 12px; }
@@ -81,40 +56,13 @@
     <div class="library-home">
         <div class="library-dashboard">
             <div class="library-app">
-                <header class="library-topbar">
-                    <a class="library-brand" href="{{ path('app_home') }}">
-                        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20"/><path d="M8 7h8M8 10h8"/></svg></span>
-                        <span>ULibrary</span>
-                    </a>
+                <twig:User:Header variant="home">
+                    <twig:User:Header:Logo variant="home"/>
                     <span class="university-label">University Library</span>
-                    <form class="library-search" role="search" onsubmit="return false;">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
-                        <input type="search" placeholder="Search your favourite books" aria-label="Search your favourite books">
-                    </form>
+                    <twig:User:Header:Search variant="home"/>
                     <button class="header-action" type="button" aria-label="Cart placeholder"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.5a2 2 0 0 0 2 1.5h8.8a2 2 0 0 0 2-1.6L22 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg><span>Cart</span></button>
-                    {% if app.user %}
-                        <div class="home-account-menu">
-                            <button class="username-trigger" type="button" data-bs-toggle="menu" aria-expanded="false">
-                                {{ app.user.username }}
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                            </button>
-                            <div class="menu">
-                                <a class="menu-item" href="{{ path('app_profile') }}">My Account</a>
-                                <a class="menu-item" href="/borrow/history">My Borrows</a>
-                                <a class="menu-item" href="/facility/history">My Bookings</a>
-                                <a class="menu-item" href="/enquiry/history">My Enquiries</a>
-                                <a class="menu-item" href="/book/history">My Browsing History</a>
-                                {% if 'ROLE_ADMIN' in app.user.roles %}
-                                    <a class="menu-item" href="/admin">Admin</a>
-                                {% endif %}
-                                <hr class="menu-divider">
-                                <a class="menu-item" href="/logout">Logout</a>
-                            </div>
-                        </div>
-                    {% else %}
-                        <a class="home-login-link" href="{{ path('app_login') }}">Login</a>
-                    {% endif %}
-                </header>
+                    <twig:User:Header:Account variant="home"/>
+                </twig:User:Header>
 
                 <nav class="primary-nav" aria-label="Main navigation">
                     <a href="#">Discover</a>
@@ -163,5 +111,6 @@
                 </div>
             </div>
         </div>
+        <twig:User:Footer variant="home"/>
     </div>
 {% endblock %}

@@ -1,6 +1,22 @@
-<form class="d-flex gap-2" role="search">
-    <input class="form-control me-2" type="search" placeholder="Search" aria-label="Search"/>
-    <button class="btn-solid btn-icon theme-secondary" type="submit">
-        <i class="fa-solid fa-magnifying-glass"></i>
-    </button>
-</form>
+{% props variant = 'default' %}
+
+{% if variant == 'home' %}
+    <style>
+        .library-search { position: relative; width: min(100%, 470px); margin: 0 auto; }
+        .library-search svg { position: absolute; top: 50%; left: 15px; width: 19px; height: 19px; transform: translateY(-50%); fill: none; stroke: #8792a6; stroke-width: 2; stroke-linecap: round; }
+        .library-search input { width: 100%; height: 46px; padding: 0 16px 0 44px; border: 1px solid #edf0f6; border-radius: 12px; outline: none; background: #f2f5fb; color: #26334d; font: inherit; font-size: 14px; }
+        .library-search input:focus { border-color: #8eb1ff; box-shadow: 0 0 0 3px rgb(20 92 244 / 10%); }
+        @media (max-width: 760px) { .library-search { order: 2; width: 100%; } }
+    </style>
+    <form class="library-search" role="search" onsubmit="return false;">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
+        <input type="search" placeholder="Search your favourite books" aria-label="Search your favourite books">
+    </form>
+{% else %}
+    <form class="d-flex gap-2" role="search">
+        <input class="form-control me-2" type="search" placeholder="Search" aria-label="Search"/>
+        <button class="btn-solid btn-icon theme-secondary" type="submit">
+            <i class="fa-solid fa-magnifying-glass"></i>
+        </button>
+    </form>
+{% endif %}

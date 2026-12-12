@@ -1,7 +1,20 @@
-<footer class="mt-auto">
-    <nav class="navbar md:navbar-expand bg-1">
-        <div class="container-fluid">
-            {% block content %}{% endblock %}
-        </div>
-    </nav>
-</footer>
+{% props variant = 'default' %}
+
+{% if variant == 'home' %}
+    <style>
+        .library-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 54px; padding: 12px 28px; border-top: 1px solid #e2e7ef; background: #fff; color: #8490a2; font-size: 12px; }
+        @media (max-width: 600px) { .library-footer { padding: 12px 15px; } }
+    </style>
+    <footer class="library-footer">
+        <span>&copy; {{ 'now'|date('Y') }} ULibrary</span>
+        <span>University Library</span>
+    </footer>
+{% else %}
+    <footer class="mt-auto">
+        <nav class="navbar md:navbar-expand bg-1">
+            <div class="container-fluid">
+                {% block content %}{% endblock %}
+            </div>
+        </nav>
+    </footer>
+{% endif %}

@@ -1,1 +1,15 @@
-<a class="navbar-brand" href="/">ULibrary</a>
+{% props variant = 'default' %}
+
+{% if variant == 'home' %}
+    <style>
+        .library-brand { display: flex; align-items: center; gap: 10px; margin: 0; color: #142443; font-size: 23px; font-weight: 750; text-decoration: none; white-space: nowrap; }
+        .brand-mark { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 11px; background: #145cf4; color: #fff; }
+        .brand-mark svg { width: 21px; height: 21px; }
+    </style>
+    <a class="library-brand" href="{{ path('app_home') }}">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20"/><path d="M8 7h8M8 10h8"/></svg></span>
+        <span>ULibrary</span>
+    </a>
+{% else %}
+    <a class="navbar-brand" href="/">ULibrary</a>
+{% endif %}
