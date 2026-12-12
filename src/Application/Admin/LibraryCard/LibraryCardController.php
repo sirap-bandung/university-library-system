@@ -143,6 +143,6 @@ final class LibraryCardController  extends AbstractController
     #[Route('/{id}', name: 'app_admin_librarycard', requirements: ['id' => '\\d+'])]
     public function details(): Response
     {
-        return $this->render('admin/librarycard.html.twig');
+        return $this->render('admin/librarycards.html.twig');
     }
 }
