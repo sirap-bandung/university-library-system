@@ -25,3 +25,4 @@ services:
     App\EventHub:
         calls:
             - subscribe: ['App\Application\Admin\Booking\BookingCancelledEvent', '@App\Application\Admin\Booking\LogBookingCancellation']
+            - subscribe: ['App\Application\User\Booking\BookingCreatedEvent', '@App\Application\User\Booking\LogBookingCreation']
