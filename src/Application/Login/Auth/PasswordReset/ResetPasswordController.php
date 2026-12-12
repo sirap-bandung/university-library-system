@@ -50,8 +50,6 @@ class ResetPasswordController extends AbstractController
     {
         $resetPasswordRequestDto = new ResetPasswordRequestDto();
 
-        // Symfony registers this DTO as a form type through #[AsFormType].
-        /** @psalm-suppress InvalidArgument */
         $form = $this->createForm(ResetPasswordRequestDto::class, $resetPasswordRequestDto);
         $form->handleRequest($request);
 
@@ -110,7 +108,6 @@ class ResetPasswordController extends AbstractController
         $changePasswordDto = new ChangePasswordDto();
 
         // The token is valid; allow the user to change their password.
-        /** @psalm-suppress InvalidArgument */
         $form = $this->createForm(ChangePasswordDto::class, $changePasswordDto);
         $form->handleRequest($request);
 
@@ -119,7 +116,6 @@ class ResetPasswordController extends AbstractController
 
             try {
                 $this->entityManager->wrapInTransaction(function (EntityManagerInterface $entityManager) use ($user, $token, $hash): void {
-                    // Serialize concurrent password resets for this account.
                     $entityManager->lock($user, LockMode::PESSIMISTIC_WRITE);
                     $this->resetPasswordHelper->validateTokenAndFetchUser($token);
                     $this->resetPasswordHelper->removeResetRequest($token);
@@ -141,7 +137,11 @@ class ResetPasswordController extends AbstractController
                 ->subject('Your password has been changed')
                 ->htmlTemplate('email/password_reset.html.twig');
 
-            $this->sendEmail($mailer, $email);
+            try {
+                $mailer->send($email);
+            } catch (TransportExceptionInterface $exception) {
+                $this->logger->warning('Failed to send password changed email.', ['exception_class' => $exception::class]);
+            }
 
             return $this->redirectToRoute('app_home');
         }
@@ -177,17 +177,12 @@ class ResetPasswordController extends AbstractController
                 'resetToken' => $resetToken,
             ]);
 
-        $this->sendEmail($mailer, $email);
-
-        return $this->redirectToRoute('app_check_email');
-    }
-
-    private function sendEmail(MailerInterface $mailer, TemplatedEmail $email): void
-    {
         try {
             $mailer->send($email);
         } catch (TransportExceptionInterface $exception) {
-            $this->logger->warning('Password reset email delivery failed.', ['exception_class' => $exception::class]);
+            $this->logger->warning('Failed to send password reset email.', ['exception_class' => $exception::class]);
         }
+
+        return $this->redirectToRoute('app_check_email');
     }
 }
