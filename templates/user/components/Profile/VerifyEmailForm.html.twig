@@ -1,0 +1,4 @@
+<form class="d-inline-block" action="{{ path('app_resend_verification') }}" method="post">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token('resend_verification') }}">
+    <button type="submit" class="{{ button_class }}">Verify email</button>
+</form>

@@ -1,0 +1,4 @@
+<form action="{{ path('app_logout') }}" method="post" class="m-0">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token('app_logout') }}">
+    <button type="submit" class="{{ button_class|default('btn btn-link') }}">{{ label|default('Logout') }}</button>
+</form>

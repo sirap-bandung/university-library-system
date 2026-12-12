@@ -1,0 +1,31 @@
+{% extends '@Login/layout.html.twig' %}
+
+{% block title %}Verify your email{% endblock %}
+
+{% block content %}
+    <h1>Verify your email</h1>
+    <p>Click the verification link in your email within five minutes. It may open in a new tab.</p>
+    <p>If you verify in another browser, return here and check your verification status, or sign in to see it in My Profile.</p>
+
+    <form action="{{ path('app_verification_pending') }}" method="get">
+        <input type="hidden" name="check" value="1">
+        <button type="submit" class="btn btn-primary">I’ve verified my email</button>
+    </form>
+
+    {% if verificationStatus %}
+        <p role="status">{{ verificationStatus }}</p>
+    {% endif %}
+
+    {% for message in app.flashes('verification') %}
+        <p role="status">{{ message }}</p>
+    {% endfor %}
+
+    <form action="{{ path('app_resend_verification') }}" method="post">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('resend_verification') }}">
+        <label for="verification-email">Email</label>
+        <input id="verification-email" name="email" type="email" autocomplete="email" maxlength="254" value="{{ app.user ? app.user.email : '' }}" required>
+        <button type="submit" class="btn btn-link">Resend verification email</button>
+    </form>
+
+    <a href="{{ path('app_login') }}">Sign in</a>
+{% endblock %}

@@ -23,6 +23,8 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
     use SoftDeleteableEntity;
     use TimestampableEntity;
 
+    private const int EMAIL_CODE_LIFETIME = 300;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -37,6 +39,28 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
     #[ORM\Column]
     public bool $emailVerified = false;
 
+    #[ORM\Column(length: 32, nullable: true)]
+    public ?string $emailVerificationNonce = null;
+
+    #[ORM\Column(options: ['default' => true])]
+    public bool $emailTwoFactorEnabled = true;
+
+    #[ORM\Column(length: 254, nullable: true)]
+    public ?string $pendingEmail = null;
+
+    #[ORM\Column(length: 64, nullable: true)]
+    public ?string $pendingEmailToken = null;
+
+    #[ORM\Column(nullable: true)]
+    public ?\DateTimeImmutable $pendingEmailExpiresAt = null;
+
+    public function clearPendingEmail(): void
+    {
+        $this->pendingEmail = null;
+        $this->pendingEmailToken = null;
+        $this->pendingEmailExpiresAt = null;
+    }
+
     #[ORM\Column(length: 255)]
     public string $password;
 
@@ -45,10 +69,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
     public array $roles = [];
 
     #[ORM\Column(nullable: true)]
-    public ?string $totpSecret;
+    public ?string $totpSecret = null;
 
     #[ORM\Column(nullable: true)]
-    public ?string $authCode;
+    public ?string $authCode = null;
 
     #[ORM\OneToOne(targetEntity: LibraryCard::class, mappedBy: 'user', cascade: ['persist'], orphanRemoval: true)]
     public ?LibraryCard $libraryCard;
@@ -88,7 +112,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
     #[Override]
     public function isEmailAuthEnabled(): bool
     {
-        return $this->email && $this->emailVerified;
+        return $this->emailVerified && $this->emailTwoFactorEnabled;
     }
 
     #[Override]
