@@ -24,8 +24,5 @@ services:
             - '../src/Entity/'
             - '../src/Kernel.php'
 
-    App\Application\Admin\Borrow\Decorator\LateFeeCalculatorInterface:
-        alias: App\Application\Admin\Borrow\Decorator\RoleRateLateFeeDecorator
-
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
