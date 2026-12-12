@@ -13,6 +13,8 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\Security\Core\Authentication\Token\RememberMeToken;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 final class AuthenticationTest extends WebTestCase
 {
@@ -124,9 +126,33 @@ final class AuthenticationTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
+    #[TestWith([User::ROLE_STAFF, 200])]
+    #[TestWith([User::ROLE_STUDENT, 403])]
+    #[TestWith([User::ROLE_LECTURER, 403])]
+    #[TestWith([User::ROLE_ADMIN, 200])]
+    public function testOnlyStaffAndAdminsCanOpenManageUsers(string $role, int $status): void
+    {
+        $client = self::createClient();
+        $client->loginUser($this->createUser([$role]), 'main');
+        $client->request('GET', '/admin/users');
+
+        self::assertResponseStatusCodeSame($status);
+        if ($status === 200) {
+            self::assertSelectorExists('a[href="/admin/users"]');
+        }
+    }
+
+    public function testAnonymousVisitorCannotOpenManageUsers(): void
+    {
+        $client = self::createClient();
+        $client->request('GET', '/admin/users');
+
+        self::assertResponseRedirects('/login');
+    }
+
     #[TestWith([User::ROLE_STUDENT])]
     #[TestWith([User::ROLE_LECTURER])]
-    public function testSignedInMemberCanReturnHomeFromLogin(string $role): void
+    public function testSignedInMemberCanReturnHomeFromLoginAndDeniedPage(string $role): void
     {
         $client = self::createClient();
         $client->loginUser($this->createUser([$role]));
@@ -135,23 +161,74 @@ final class AuthenticationTest extends WebTestCase
         self::assertSelectorNotExists('input[name="_password"]');
         self::assertSelectorExists('a[href="/"]');
 
+        $client->request('GET', '/admin/users');
+        self::assertResponseStatusCodeSame(403);
+        self::assertSelectorTextSame('h1', 'Access denied');
         $client->clickLink('Go to the main page');
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('a.menu-item[href^="/admin"]');
+
+        $client->xmlHttpRequest('GET', '/admin/users', ['_dt' => 'dt', 'draw' => 1]);
+        self::assertResponseStatusCodeSame(403);
+        self::assertResponseHeaderSame('Content-Type', 'application/json');
     }
 
     public function testAdminCanSignOutFromTheSidebar(): void
     {
         $client = self::createClient();
         $client->loginUser($this->createUser([User::ROLE_ADMIN]), 'main');
-        $client->request('GET', '/admin');
+        $client->request('GET', '/admin/users');
         self::assertResponseIsSuccessful();
 
         $client->submitForm('Logout', serverParameters: ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
         self::assertResponseRedirects('/');
 
-        $client->request('GET', '/admin');
+        $client->request('GET', '/admin/users');
         self::assertResponseRedirects('/login');
+    }
+
+    public function testStaffWithPendingTwoFactorCannotOpenManageUsers(): void
+    {
+        $client = self::createClient();
+        $target = $this->createUser([User::ROLE_STUDENT]);
+        $staff = $this->createUser([User::ROLE_STAFF], emailTwoFactorEnabled: true);
+        $this->signIn($client, $staff->email, self::PASSWORD);
+        self::assertResponseRedirects();
+
+        foreach (['/admin/users', '/admin/users?_dt=dt&draw=1', '/admin/users/'.$target->id] as $url) {
+            $client->request('GET', $url);
+            self::assertResponseRedirects('/2fa');
+        }
+    }
+
+    #[TestWith([User::ROLE_STAFF])]
+    #[TestWith([User::ROLE_ADMIN])]
+    public function testRememberedUserMustSignInAgainForManageUsers(string $role): void
+    {
+        $client = self::createClient();
+        $target = $this->createUser([User::ROLE_STUDENT]);
+        $actor = $this->createUser([$role]);
+        $client->request('GET', '/login');
+        $client->submitForm('Sign in', [
+            '_username' => $actor->email,
+            '_password' => self::PASSWORD,
+            '_remember_me' => true,
+        ], serverParameters: ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
+        self::assertResponseRedirects('/');
+        $cookie = $client->getCookieJar()->get('REMEMBERME');
+        self::assertNotNull($cookie);
+
+        self::ensureKernelShutdown();
+        $rememberedClient = self::createClient();
+        $rememberedClient->getCookieJar()->set($cookie);
+        $rememberedClient->request('GET', '/');
+        self::assertResponseIsSuccessful();
+        self::assertInstanceOf(RememberMeToken::class, self::getContainer()->get(TokenStorageInterface::class)->getToken());
+
+        foreach (['/admin/users', '/admin/users?_dt=dt&draw=1', '/admin/users/'.$target->id] as $url) {
+            $rememberedClient->request('GET', $url);
+            self::assertResponseRedirects('/login');
+        }
     }
 
     public function testMemberCanViewAndUpdateTheirOwnUsername(): void
