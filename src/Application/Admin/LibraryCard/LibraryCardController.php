@@ -123,8 +123,15 @@ final class LibraryCardController  extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_admin_librarycard', requirements: ['id' => '\\d+'])]
-    public function details(): Response
+    public function details(int $id, EntityManagerInterface $entityManager): Response
     {
-        return $this->render('admin/librarycards.html.twig');
+        $user = $entityManager->getRepository(User::class)->find($id);
+        if (!$user instanceof User || $user->libraryCard === null) {
+            throw $this->createNotFoundException('Library card not found.');
+        }
+
+        return $this->render('user/components/LibraryCard.html.twig', [
+            'user' => $user,
+        ]);
     }
 }

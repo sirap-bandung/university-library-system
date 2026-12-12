@@ -1,0 +1,85 @@
+{% extends '@Admin/layout.html.twig' %}
+
+{% block title %}Enquiry #{{ enquiry.id }} · ULibrary{% endblock %}
+
+{% block content %}
+    <div class="container-fluid py-3">
+    <a href="{{ path('app_admin_enquiries') }}" class="btn btn-link text-decoration-none px-0 mb-3">&larr; Back to enquiries</a>
+    <div class="mb-4">
+        <p class="small text-body-secondary mb-1">Enquiry #{{ enquiry.id }}</p>
+        <h1 class="h2 fw-bold mb-0">{{ enquiry.subject }}</h1>
+    </div>
+
+    {% for message in app.flashes('success') %}
+        <div class="alert alert-success" role="status">{{ message }}</div>
+    {% endfor %}
+    {% for message in app.flashes('warning') %}
+        <div class="alert alert-warning" role="alert">{{ message }}</div>
+    {% endfor %}
+
+    <section class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-3 p-md-4">
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-md-6"><div class="small text-body-secondary">Member</div><strong>{{ enquiry.user.username }}</strong> <span class="text-body-secondary">(#{{ enquiry.user.id }}) · {{ enquiry.user.email }}</span></div>
+                <div class="col-6 col-md-3"><div class="small text-body-secondary">Category</div><span class="badge rounded-pill text-bg-light border">{{ enquiry.category|replace({'_': ' '})|title }}</span></div>
+                <div class="col-6 col-md-3"><div class="small text-body-secondary">Submitted</div>{{ enquiry.submittedAt|date('Y-m-d H:i:s') }}</div>
+            </div>
+            <div class="mb-3"><span class="text-body-secondary me-2">Status</span>{% set statusClass = enquiry.status == 'resolved' ? 'text-bg-success' : (enquiry.status == 'in progress' ? 'text-bg-primary' : 'text-bg-warning') %}<span class="badge rounded-pill {{ statusClass }}">{{ enquiry.status|title }}</span></div>
+            <div class="bg-body-tertiary rounded-3 p-3">
+                <p class="mb-0">{{ enquiry.content|nl2br }}</p>
+            </div>
+            {% if enquiry.imageFilename %}
+                <a href="{{ path('app_user_enquiries', {enquiry_image: enquiry.id}) }}" target="_blank" rel="noopener">
+                <img class="img-fluid img-thumbnail mt-3" style="max-width: 24rem; max-height: 24rem" src="{{ path('app_user_enquiries', {enquiry_image: enquiry.id}) }}" alt="Image attached to this enquiry">
+                </a>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-3 p-md-4">
+            <h2 class="h5 fw-semibold mb-3">Update status</h2>
+            <form method="post" action="{{ path('app_admin_enquiry_show', {id: enquiry.id}) }}" class="d-flex gap-2 align-items-end">
+                <input type="hidden" name="_token" value="{{ csrf_token('enquiry_status_' ~ enquiry.id) }}">
+                <input type="hidden" name="action" value="status">
+                <div>
+                    <label class="form-label" for="enquiry-status">Status</label>
+                    <select class="form-select" id="enquiry-status" name="status">
+                        {% for status in ['new', 'in progress', 'resolved'] %}
+                            <option value="{{ status }}"{{ status == enquiry.status ? ' selected' : '' }}>{{ status|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button class="btn btn-primary" type="submit">Save status</button>
+            </form>
+        </div>
+    </section>
+
+    <section class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-3 p-md-4">
+            <h2 class="h5 fw-semibold mb-3">Conversation</h2>
+            {% for reply in enquiry.replies %}
+                <div class="border rounded-3 p-3 mb-3">
+                    <p class="mb-1">{{ reply.content|nl2br }}</p>
+                    {% if reply.imageFilename %}
+                        <a href="{{ path('app_user_enquiries', {reply_image: reply.id}) }}" target="_blank" rel="noopener">
+                            <img class="img-fluid img-thumbnail my-2" style="max-width: 24rem; max-height: 24rem" src="{{ path('app_user_enquiries', {reply_image: reply.id}) }}" alt="Image attached to this reply">
+                        </a>
+                    {% endif %}
+                    <small class="text-body-secondary">{{ reply.author.username }} · {{ reply.createdAt|date('Y-m-d H:i:s') }}</small>
+                </div>
+            {% else %}
+                <p class="text-body-secondary">No replies yet.</p>
+            {% endfor %}
+
+            <form method="post" action="{{ path('app_admin_enquiry_show', {id: enquiry.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('enquiry_reply_' ~ enquiry.id) }}">
+                <input type="hidden" name="action" value="reply">
+                <label class="form-label" for="enquiry-reply">Reply to member</label>
+                <textarea class="form-control mb-3" id="enquiry-reply" name="content" rows="4" maxlength="10000" required></textarea>
+                <button class="btn btn-primary px-4" type="submit">Send reply</button>
+            </form>
+        </div>
+    </section>
+    </div>
+{% endblock %}
