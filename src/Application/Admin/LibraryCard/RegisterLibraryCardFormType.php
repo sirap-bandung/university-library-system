@@ -15,7 +15,7 @@ use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
 /**
- * @template-extends AbstractType<RegisterLibraryCardFormType>
+ * @template-extends AbstractType<array{user: User, cardHolderName: string}>
  */
 final class RegisterLibraryCardFormType extends AbstractType
 {
