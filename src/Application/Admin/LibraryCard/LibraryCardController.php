@@ -10,14 +10,10 @@ use App\Entity\User;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Omines\DataTablesBundle\DataTableFactory;
-use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Validator\Constraints\Length;
-use Symfony\Component\Validator\Constraints\NotBlank;
 
 #[Route('/admin/user')]
 final class LibraryCardController  extends AbstractController
@@ -46,25 +42,11 @@ final class LibraryCardController  extends AbstractController
             ->getQuery()
             ->getResult();
 
-        $form = $this->createFormBuilder(null, [
+        $form = $this->createForm(RegisterLibraryCardFormType::class, null, [
+            'users' => $users,
             'action' => $this->generateUrl('app_admin_librarycard_register'),
             'method' => 'POST',
-            'csrf_token_id' => 'register_library_card',
-        ])
-            ->add('user', EntityType::class, [
-                'class' => User::class,
-                'choices' => $users,
-                'choice_label' => static fn (User $user): string => sprintf('#%d · %s (%s)', $user->id, $user->username, $user->email),
-                'placeholder' => 'Select a user without a library card',
-                'constraints' => [new NotBlank()],
-                'attr' => ['class' => 'form-select'],
-            ])
-            ->add('cardHolderName', TextType::class, [
-                'label' => 'Cardholder full name',
-                'constraints' => [new NotBlank(), new Length(max: 255)],
-                'attr' => ['class' => 'form-control', 'maxlength' => 255, 'autocomplete' => 'name'],
-            ])
-            ->getForm();
+        ]);
 
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
