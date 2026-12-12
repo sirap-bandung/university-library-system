@@ -56,17 +56,15 @@
                             <p class="text-body-secondary">No replies yet. You can send a message below.</p>
                         {% endfor %}
 
-                        <form method="post" enctype="multipart/form-data" action="{{ path('app_user_enquiries') }}" class="border-top pt-3 mt-3">
-                            <input type="hidden" name="action" value="reply">
-                            <input type="hidden" name="enquiry_id" value="{{ enquiry.id }}">
-                            <input type="hidden" name="_token" value="{{ csrf_token('user_enquiry_reply_' ~ enquiry.id) }}">
+                        {{ form_start(replyForm, {
+                            action: path('app_user_enquiry_reply', {id: enquiry.id}),
+                            attr: {class: 'border-top pt-3 mt-3'}
+                        }) }}
                             <h3 class="h6 fw-semibold mb-3">Reply to this enquiry</h3>
-                            <label class="form-label" for="enquiry-reply">Message</label>
-                            <textarea class="form-control mb-3" id="enquiry-reply" name="content" rows="4" maxlength="10000" required></textarea>
-                            <label class="form-label" for="enquiry-reply-image">Supporting document <span class="text-body-secondary fw-normal">(optional, image max 20 MB)</span></label>
-                            <input class="form-control mb-3" type="file" id="enquiry-reply-image" name="image" accept="image/jpeg,image/png,image/gif,image/webp,image/bmp,image/avif">
+                            {{ form_row(replyForm.content, {row_attr: {class: 'mb-3'}}) }}
+                            {{ form_row(replyForm.image, {row_attr: {class: 'mb-3'}}) }}
                             <button class="btn btn-primary px-4" type="submit">Send reply</button>
-                        </form>
+                        {{ form_end(replyForm) }}
                     </div>
                 </section>
             </div>

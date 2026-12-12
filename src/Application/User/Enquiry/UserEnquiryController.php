@@ -4,33 +4,28 @@ declare(strict_types=1);
 
 namespace App\Application\User\Enquiry;
 
-use App\Application\Enquiry\Command\ReplyToEnquiryCommand;
-use App\Application\Enquiry\Command\SubmitEnquiryCommand;
+use App\Application\Enquiry\EnquiryReplyFormType;
 use App\Entity\Enquiry;
 use App\Entity\EnquiryReply;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Validator\Constraints as Assert;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[Route('/enquiry')]
 final class UserEnquiryController extends AbstractController
 {
-    #[Route('/history', name: 'app_user_enquiries', methods: ['GET', 'POST'])]
+    #[Route('/history', name: 'app_user_enquiries', methods: ['GET'])]
     public function index(
         Request $request,
         EntityManagerInterface $entityManager,
         EnquiryImageStorage $imageStorage,
-        ValidatorInterface $validator,
-        MessageBusInterface $commandBus,
     ): Response
     {
         $user = $this->getUser();
@@ -56,8 +51,25 @@ final class UserEnquiryController extends AbstractController
             return $this->imageResponse($reply->imageFilename, $imageStorage);
         }
 
-        if ($request->isMethod('POST') && $request->request->get('action') === 'reply') {
-            return $this->replyToEnquiry($request, $entityManager, $user, $imageStorage, $validator, $commandBus);
+        return $this->render('user/enquiry.html.twig', [
+            'form' => $this->createForm(UserEnquiryFormType::class)->createView(),
+            'enquiries' => $entityManager->getRepository(Enquiry::class)->findBy(
+                ['user' => $user],
+                ['submittedAt' => 'DESC'],
+            ),
+        ]);
+    }
+
+    #[Route('/history', name: 'app_user_enquiry_submit', methods: ['POST'])]
+    public function submit(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        EnquiryImageStorage $imageStorage,
+    ): Response
+    {
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            throw $this->createAccessDeniedException();
         }
 
         $enquiry = new Enquiry();
@@ -65,13 +77,18 @@ final class UserEnquiryController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            // The form only maps enquiry fields; the owner comes from the signed-in account.
             $enquiry->user = $user;
+
             $image = $form->get('image')->getData();
             $imageFilename = null;
             if ($image instanceof UploadedFile) {
                 $imageFilename = $imageStorage->store($image);
             }
-            $commandBus->dispatch(new SubmitEnquiryCommand($enquiry, $user, $imageFilename));
+            $enquiry->imageFilename = $imageFilename;
+
+            $entityManager->persist($enquiry);
+            $entityManager->flush();
 
             $this->addFlash('success', 'Your enquiry has been submitted.');
 
@@ -79,7 +96,7 @@ final class UserEnquiryController extends AbstractController
         }
 
         return $this->render('user/enquiry.html.twig', [
-            'form' => $form,
+            'form' => $form->createView(),
             'enquiries' => $entityManager->getRepository(Enquiry::class)->findBy(
                 ['user' => $user],
                 ['submittedAt' => 'DESC'],
@@ -88,78 +105,71 @@ final class UserEnquiryController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_user_enquiry_show', methods: ['GET'], requirements: ['id' => '\\d+'])]
-    public function show(int $id, EntityManagerInterface $entityManager): Response
+    public function show(#[MapEntity(id: 'id')] Enquiry $enquiry): Response
     {
         $user = $this->getUser();
         if (!$user instanceof User) {
             throw $this->createAccessDeniedException();
         }
 
-        $enquiry = $entityManager->getRepository(Enquiry::class)->find($id);
-        if (!$enquiry instanceof Enquiry || $enquiry->user->id !== $user->id) {
+        if ($enquiry->user->id !== $user->id) {
             throw $this->createNotFoundException('Enquiry not found.');
         }
 
         return $this->render('user/enquiry_show.html.twig', [
             'enquiry' => $enquiry,
+            'replyForm' => $this->createForm(EnquiryReplyFormType::class, new EnquiryReply(), [
+                'csrf_token_id' => 'user_enquiry_reply_' . $enquiry->id,
+            ])->createView(),
         ]);
     }
 
-    private function replyToEnquiry(
+    #[Route('/{id}/reply', name: 'app_user_enquiry_reply', methods: ['POST'], requirements: ['id' => '\\d+'])]
+    public function reply(
+        #[MapEntity(id: 'id')] Enquiry $enquiry,
         Request $request,
         EntityManagerInterface $entityManager,
-        User $user,
         EnquiryImageStorage $imageStorage,
-        ValidatorInterface $validator,
-        MessageBusInterface $commandBus,
     ): Response
     {
-        $id = $request->request->getInt('enquiry_id');
-        $enquiry = $entityManager->getRepository(Enquiry::class)->find($id);
-        if (!$enquiry instanceof Enquiry || $enquiry->user->id !== $user->id) {
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            throw $this->createAccessDeniedException();
+        }
+
+        if ($enquiry->user->id !== $user->id) {
             throw $this->createNotFoundException('Enquiry not found.');
         }
 
-        if (!$this->isCsrfTokenValid('user_enquiry_reply_' . $id, (string) $request->request->get('_token'))) {
-            throw $this->createAccessDeniedException('Invalid reply form submission.');
-        }
+        $reply = new EnquiryReply();
+        $form = $this->createForm(EnquiryReplyFormType::class, $reply, [
+            'csrf_token_id' => 'user_enquiry_reply_' . $enquiry->id,
+        ]);
+        $form->handleRequest($request);
 
-        $content = trim((string) $request->request->get('content', ''));
-        if ($content === '' || strlen($content) > 10000) {
-            $this->addFlash('warning', 'Enter a reply of up to 10,000 characters.');
-
-            return $this->redirectToRoute('app_user_enquiry_show', ['id' => $id], Response::HTTP_SEE_OTHER);
-        }
-
-        $image = $request->files->get('image');
-        $imageFilename = null;
-        if ($image !== null) {
-            if (!$image instanceof UploadedFile || !$image->isValid()) {
-                $this->addFlash('warning', 'The image could not be uploaded. Choose a valid image under 20 MB.');
-
-                return $this->redirectToRoute('app_user_enquiry_show', ['id' => $id], Response::HTTP_SEE_OTHER);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $image = $form->get('image')->getData();
+            if ($image instanceof UploadedFile) {
+                $reply->imageFilename = $imageStorage->store($image);
             }
 
-            $violations = $validator->validate($image, new Assert\Image(
-                maxSize: '20M',
-                mimeTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/bmp', 'image/avif'],
-            ));
-            if (count($violations) > 0) {
-                foreach ($violations as $violation) {
-                    $this->addFlash('warning', $violation->getMessage());
-                }
+            $reply->enquiry = $enquiry;
+            $reply->author = $user;
+            $enquiry->replies->add($reply);
+            $enquiry->status = 'new';
 
-                return $this->redirectToRoute('app_user_enquiry_show', ['id' => $id], Response::HTTP_SEE_OTHER);
-            }
+            $entityManager->persist($reply);
+            $entityManager->flush();
 
-            $imageFilename = $imageStorage->store($image);
+            $this->addFlash('success', 'Your reply has been sent. Staff will review it.');
+
+            return $this->redirectToRoute('app_user_enquiry_show', ['id' => $enquiry->id], Response::HTTP_SEE_OTHER);
         }
 
-        $commandBus->dispatch(new ReplyToEnquiryCommand($enquiry, $user, $content, $imageFilename, reopen: true));
-
-        $this->addFlash('success', 'Your reply has been sent. Staff will review it.');
-
-        return $this->redirectToRoute('app_user_enquiry_show', ['id' => $id], Response::HTTP_SEE_OTHER);
+        return $this->render('user/enquiry_show.html.twig', [
+            'enquiry' => $enquiry,
+            'replyForm' => $form->createView(),
+        ]);
     }
 
     private function canViewEnquiry(User $user, Enquiry $enquiry): bool

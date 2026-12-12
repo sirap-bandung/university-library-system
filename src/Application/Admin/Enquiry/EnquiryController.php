@@ -4,17 +4,18 @@ declare(strict_types=1);
 
 namespace App\Application\Admin\Enquiry;
 
-use App\Application\Enquiry\Command\ChangeEnquiryStatusCommand;
-use App\Application\Enquiry\Command\ReplyToEnquiryCommand;
+use App\Application\Enquiry\EnquiryReplyFormType;
+use App\Application\User\Enquiry\EnquiryImageStorage;
 use App\Entity\Enquiry;
+use App\Entity\EnquiryReply;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
-use InvalidArgumentException;
 use Omines\DataTablesBundle\DataTableFactory;
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/admin/enquiries')]
@@ -33,47 +34,76 @@ final class EnquiryController extends AbstractController
         return $this->render('admin/enquiries.html.twig', ['datatable' => $table]);
     }
 
-    #[Route('/{id}', name: 'app_admin_enquiry_show', requirements: ['id' => '\\d+'], methods: ['GET', 'POST'])]
-    public function show(
-        int $id,
+    #[Route('/{id}', name: 'app_admin_enquiry_show', requirements: ['id' => '\\d+'], methods: ['GET'])]
+    public function show(#[MapEntity(id: 'id')] Enquiry $enquiry): Response
+    {
+        return $this->render('admin/enquiry_show.html.twig', [
+            'enquiry' => $enquiry,
+            'statusForm' => $this->createForm(EnquiryStatusFormType::class, $enquiry, [
+                'csrf_token_id' => 'enquiry_status_' . $enquiry->id,
+            ])->createView(),
+            'replyForm' => $this->createForm(EnquiryReplyFormType::class, new EnquiryReply(), [
+                'csrf_token_id' => 'enquiry_reply_' . $enquiry->id,
+            ])->createView(),
+        ]);
+    }
+
+    #[Route('/{id}/status', name: 'app_admin_enquiry_status', requirements: ['id' => '\\d+'], methods: ['POST'])]
+    public function updateStatus(
+        #[MapEntity(id: 'id')] Enquiry $enquiry,
         Request $request,
         EntityManagerInterface $entityManager,
-        MessageBusInterface $commandBus,
-    ): Response
-    {
-        $enquiry = $entityManager->getRepository(Enquiry::class)->find($id);
-        if (!$enquiry instanceof Enquiry) {
-            throw $this->createNotFoundException('Enquiry not found.');
+    ): Response {
+        $form = $this->createForm(EnquiryStatusFormType::class, $enquiry, [
+            'csrf_token_id' => 'enquiry_status_' . $enquiry->id,
+        ]);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $entityManager->flush();
+            $this->addFlash('success', 'Enquiry status updated.');
+        } else {
+            $this->addFlash('warning', 'Choose a valid enquiry status.');
         }
 
-        if ($request->isMethod('POST')) {
-            $action = (string) $request->request->get('action', '');
-            $token = (string) $request->request->get('_token', '');
+        return $this->redirectToRoute('app_admin_enquiry_show', ['id' => $enquiry->id], Response::HTTP_SEE_OTHER);
+    }
 
-            if ($action === 'status' && $this->isCsrfTokenValid('enquiry_status_' . $id, $token)) {
-                $status = (string) $request->request->get('status', '');
-                try {
-                    $commandBus->dispatch(new ChangeEnquiryStatusCommand($enquiry, $status));
-                    $this->addFlash('success', 'Enquiry status updated.');
-                } catch (InvalidArgumentException) {
-                    $this->addFlash('warning', 'Choose a valid enquiry status.');
-                }
-            } elseif ($action === 'reply' && $this->isCsrfTokenValid('enquiry_reply_' . $id, $token)) {
-                $content = trim((string) $request->request->get('content', ''));
-                $author = $this->getUser();
-                if ($content === '' || strlen($content) > 10000 || !$author instanceof User) {
-                    $this->addFlash('warning', 'Enter a reply of up to 10,000 characters.');
-                } else {
-                    $commandBus->dispatch(new ReplyToEnquiryCommand($enquiry, $author, $content));
-                    $this->addFlash('success', 'Reply sent.');
-                }
-            } else {
-                throw $this->createAccessDeniedException('Invalid enquiry form submission.');
+    #[Route('/{id}/reply', name: 'app_admin_enquiry_reply', requirements: ['id' => '\\d+'], methods: ['POST'])]
+    public function reply(
+        #[MapEntity(id: 'id')] Enquiry $enquiry,
+        Request $request,
+        EntityManagerInterface $entityManager,
+        EnquiryImageStorage $imageStorage,
+    ): Response {
+        $author = $this->getUser();
+        if (!$author instanceof User) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $reply = new EnquiryReply();
+        $form = $this->createForm(EnquiryReplyFormType::class, $reply, [
+            'csrf_token_id' => 'enquiry_reply_' . $enquiry->id,
+        ]);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $image = $form->get('image')->getData();
+            if ($image instanceof UploadedFile) {
+                $reply->imageFilename = $imageStorage->store($image);
             }
 
-            return $this->redirectToRoute('app_admin_enquiry_show', ['id' => $id], Response::HTTP_SEE_OTHER);
+            $reply->enquiry = $enquiry;
+            $reply->author = $author;
+            $enquiry->replies->add($reply);
+            $entityManager->persist($reply);
+            $entityManager->flush();
+
+            $this->addFlash('success', 'Reply sent.');
+        } else {
+            $this->addFlash('warning', 'Enter a valid reply and image.');
         }
 
-        return $this->render('admin/enquiry_show.html.twig', ['enquiry' => $enquiry]);
+        return $this->redirectToRoute('app_admin_enquiry_show', ['id' => $enquiry->id], Response::HTTP_SEE_OTHER);
     }
 }
