@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Admin\Borrow;
 
-use App\Application\Admin\Borrow\Decorator\LateFeeCalculatorInterface;
+use App\Application\Admin\Borrow\Strategy\LateFeeCalculator;
 use App\Entity\Borrow;
 use DateTimeImmutable;
 use Doctrine\ORM\QueryBuilder;
@@ -18,7 +18,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 final readonly class BorrowTableType implements DataTableTypeInterface
 {
     public function __construct(
-        private LateFeeCalculatorInterface $feeCalculator,
+        private LateFeeCalculator $feeCalculator,
         private UrlGeneratorInterface $urlGenerator,
     ) {
     }

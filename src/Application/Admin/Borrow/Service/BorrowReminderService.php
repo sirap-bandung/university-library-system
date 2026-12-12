@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Admin\Borrow\Service;
 
-use App\Application\Admin\Borrow\Decorator\LateFeeCalculatorInterface;
+use App\Application\Admin\Borrow\Strategy\LateFeeCalculator;
 use App\Repository\BorrowRepository;
 use DateInterval;
 use DateTimeImmutable;
@@ -18,7 +18,7 @@ final class BorrowReminderService
         private readonly BorrowRepository $borrowRepository,
         private readonly EntityManagerInterface $em,
         private readonly MailerInterface $mailer,
-        private readonly LateFeeCalculatorInterface $feeCalculator,
+        private readonly LateFeeCalculator $feeCalculator,
         private readonly string $senderAddress = 'library@tarumt.edu.my',
     ) {
     }
