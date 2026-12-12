@@ -1,4 +1,5 @@
-<div id="{{ id }}" {{ attributes }}>Loading...</div>
+<div id="{{ id }}" {{ attributes|default('') }}>Loading...</div>
+{% set createLabel = createLabel|default('Create') %}
 {% if createUrl %}
     <template id="{{ id }}-create">
         <a href="{{ createUrl }}" class="btn btn-solid theme-primary">{{ createLabel }}</a>
