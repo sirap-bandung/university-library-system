@@ -3,5 +3,117 @@
 {% block title %}Home{% endblock %}
 
 {% block content %}
+    <style>
+        .admin-dashboard { --admin-card: var(--bs-tertiary-bg, #17191d); --admin-line: var(--bs-border-color, #34383e); --admin-muted: #9aa3b1; max-width: 1500px; margin: 0 auto; }
+        .admin-dashboard-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
+        .admin-dashboard-header h1 { margin: 0 0 6px; font-size: clamp(1.7rem, 2.5vw, 2.35rem); font-weight: 750; letter-spacing: -.04em; }
+        .admin-dashboard-header p { margin: 0; color: var(--admin-muted); }
+        .admin-dashboard-date { padding: 9px 13px; border: 1px solid var(--admin-line); border-radius: 10px; color: var(--admin-muted); font-size: .85rem; white-space: nowrap; }
+        .admin-welcome { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 24px; overflow: hidden; margin-bottom: 24px; padding: 28px 30px; border: 1px solid rgb(255 255 255 / 8%); border-radius: 18px; background: linear-gradient(115deg, #102d5a, #17427a 68%, #1e5aa4); color: #fff; }
+        .admin-welcome::after { position: absolute; top: -90px; right: 14%; width: 250px; height: 250px; border: 1px solid rgb(255 255 255 / 10%); border-radius: 50%; content: ''; box-shadow: 0 0 0 35px rgb(255 255 255 / 3%), 0 0 0 70px rgb(255 255 255 / 2%); pointer-events: none; }
+        .admin-welcome-copy { position: relative; z-index: 1; max-width: 670px; }
+        .admin-welcome-kicker { margin-bottom: 8px; color: #b7d0ff; font-size: .76rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+        .admin-welcome h2 { margin: 0 0 8px; font-size: 1.5rem; font-weight: 750; }
+        .admin-welcome p { margin: 0; color: #d4e1f5; line-height: 1.6; }
+        .admin-welcome-link { position: relative; z-index: 1; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 10px; padding: 11px 15px; border-radius: 10px; background: #fff; color: #153866; font-size: .9rem; font-weight: 700; text-decoration: none; }
+        .admin-welcome-link:hover { background: #eaf1fc; color: #153866; }
+        .admin-section-title { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin: 28px 0 14px; }
+        .admin-section-title h2 { margin: 0; font-size: 1.1rem; font-weight: 700; }
+        .admin-section-title span { color: var(--admin-muted); font-size: .82rem; }
+        .admin-overview-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+        .admin-overview-card { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 17px; border: 1px solid var(--admin-line); border-radius: 14px; background: var(--admin-card); color: inherit; text-decoration: none; transition: border-color .15s ease, transform .15s ease; }
+        .admin-overview-card:hover { transform: translateY(-2px); border-color: #4b80ca; color: inherit; }
+        .admin-overview-icon { flex: 0 0 42px; display: grid; width: 42px; height: 42px; place-items: center; border-radius: 12px; background: rgb(35 103 210 / 15%); color: #76aaff; font-size: 1rem; }
+        .admin-overview-card strong, .admin-overview-card small { display: block; }
+        .admin-overview-card strong { margin-bottom: 4px; font-size: .95rem; }
+        .admin-overview-card small { color: var(--admin-muted); font-size: .78rem; }
+        .admin-management-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+        .admin-management-panel { min-width: 0; padding: 20px; border: 1px solid var(--admin-line); border-radius: 15px; background: var(--admin-card); }
+        .admin-management-panel h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 5px; font-size: 1rem; font-weight: 700; }
+        .admin-management-panel h3 i { color: #76aaff; }
+        .admin-management-panel > p { margin: 0 0 15px; color: var(--admin-muted); font-size: .84rem; }
+        .admin-management-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+        .admin-management-links a, .admin-module-placeholder { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; border: 1px solid var(--admin-line); border-radius: 10px; color: inherit; font-size: .85rem; text-decoration: none; }
+        .admin-management-links a:hover { border-color: #4b80ca; background: rgb(35 103 210 / 8%); color: inherit; }
+        .admin-management-links a i { color: var(--admin-muted); font-size: .75rem; }
+        .admin-module-placeholder { color: var(--admin-muted); }
+        .admin-module-placeholder span:last-child { padding: 3px 7px; border-radius: 999px; background: rgb(255 255 255 / 7%); font-size: .67rem; }
+        @media (max-width: 1100px) { .admin-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 700px) { .admin-dashboard-header { align-items: flex-start; flex-direction: column; } .admin-welcome { align-items: flex-start; flex-direction: column; padding: 23px; } .admin-management-grid { grid-template-columns: 1fr; } }
+        @media (max-width: 460px) { .admin-overview-grid, .admin-management-links { grid-template-columns: 1fr; } }
+    </style>
 
+    <div class="admin-dashboard">
+        <header class="admin-dashboard-header">
+            <div>
+                <h1>Management dashboard</h1>
+                <p>Manage the library catalogue, users, and library cards from one place.</p>
+            </div>
+            <div class="admin-dashboard-date"><i class="fa-regular fa-calendar me-2"></i>{{ 'now'|date('l, d F Y') }}</div>
+        </header>
+
+        <section class="admin-welcome" aria-label="Dashboard welcome">
+            <div class="admin-welcome-copy">
+                <div class="admin-welcome-kicker">ULibrary administration</div>
+                <h2>Welcome to your library workspace</h2>
+                <p>Use the management areas below to maintain book records and member access.</p>
+            </div>
+            <a class="admin-welcome-link" href="{{ path('app_admin_books') }}">Open book catalogue <i class="fa-solid fa-arrow-right"></i></a>
+        </section>
+
+        <div class="admin-section-title">
+            <h2>Quick access</h2>
+            <span>Go directly to a management list</span>
+        </div>
+        <section class="admin-overview-grid" aria-label="Quick access links">
+            <a class="admin-overview-card" href="{{ path('app_admin_books') }}">
+                <span class="admin-overview-icon"><i class="fa-solid fa-book"></i></span>
+                <span><strong>Books</strong><small>Manage catalogue records</small></span>
+            </a>
+            <a class="admin-overview-card" href="{{ path('app_admin_editions') }}">
+                <span class="admin-overview-icon"><i class="fa-solid fa-book-bookmark"></i></span>
+                <span><strong>Editions</strong><small>Manage book editions</small></span>
+            </a>
+            <a class="admin-overview-card" href="{{ path('app_admin_users') }}">
+                <span class="admin-overview-icon"><i class="fa-solid fa-users"></i></span>
+                <span><strong>Users</strong><small>Review registered users</small></span>
+            </a>
+            <a class="admin-overview-card" href="{{ path('app_admin_librarycards') }}">
+                <span class="admin-overview-icon"><i class="fa-solid fa-id-card"></i></span>
+                <span><strong>Library cards</strong><small>Manage member cards</small></span>
+            </a>
+        </section>
+
+        <div class="admin-section-title">
+            <h2>Management areas</h2>
+            <span>Catalogue and member administration</span>
+        </div>
+        <section class="admin-management-grid" aria-label="Management areas">
+            <article class="admin-management-panel">
+                <h3><i class="fa-solid fa-book-open"></i> Catalogue</h3>
+                <p>Maintain books and the records connected to each title.</p>
+                <div class="admin-management-links">
+                    <a href="{{ path('app_admin_books') }}">Books <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                    <a href="{{ path('app_admin_editions') }}">Editions <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                    <a href="{{ path('app_admin_edition_groups') }}">Edition groups <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                    <a href="{{ path('app_admin_works') }}">Works <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                    <a href="{{ path('app_admin_authors') }}">Authors <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                    <a href="{{ path('app_admin_publishers') }}">Publishers <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                    <a href="{{ path('app_admin_seriess') }}">Series <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                </div>
+            </article>
+
+            <article class="admin-management-panel">
+                <h3><i class="fa-solid fa-user-shield"></i> Members and services</h3>
+                <p>Review accounts and library membership details.</p>
+                <div class="admin-management-links">
+                    <a href="{{ path('app_admin_users') }}">Users <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                    <a href="{{ path('app_admin_librarycards') }}">Library cards <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                    <div class="admin-module-placeholder"><span>Borrows</span><span>Coming soon</span></div>
+                    <div class="admin-module-placeholder"><span>Facilities</span><span>Coming soon</span></div>
+                    <div class="admin-module-placeholder"><span>Enquiries</span><span>Coming soon</span></div>
+                </div>
+            </article>
+        </section>
+    </div>
 {% endblock %}
