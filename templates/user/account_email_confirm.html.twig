@@ -1,0 +1,12 @@
+{% extends '@User/layout.html.twig' %}
+
+{% block title %}Confirm email change{% endblock %}
+
+{% block content %}
+    <h2>Confirm email change</h2>
+    <p>Change your sign-in email to {{ email }}?</p>
+    <form action="{{ path('app_account_email_apply', {token: token}) }}" method="post">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_email_confirm') }}">
+        <button type="submit" class="btn btn-primary">Confirm new email</button>
+    </form>
+{% endblock %}

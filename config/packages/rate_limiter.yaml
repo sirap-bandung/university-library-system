@@ -1,0 +1,10 @@
+framework:
+    rate_limiter:
+        account_email_change:
+            policy: fixed_window
+            limit: 1
+            interval: '1 minute'
+        email_verification:
+            policy: fixed_window
+            limit: 1
+            interval: '1 minute'

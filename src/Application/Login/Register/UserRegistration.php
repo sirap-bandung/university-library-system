@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Application\User\Account\RegisterAccount;
+namespace App\Application\Login\Register;
 
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
@@ -39,6 +39,7 @@ final readonly class UserRegistration
         $user->username = $registration->username;
         $user->email = $registration->email;
         $user->emailVerified = false;
+        $user->emailTwoFactorEnabled = true;
         $user->roles = [User::ROLE_STUDENT];
         $user->password = $this->passwordHasher->hashPassword($user, $registration->plainPassword);
 

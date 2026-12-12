@@ -4,9 +4,21 @@
 
 {% block content %}
     {% for message in app.flashes('success') %}
-        <div class="alert alert-success">{{ message }}</div>
+        <p class="alert alert-success" role="status">{{ message }}</p>
+    {% endfor %}
+    {% for message in app.flashes('verification_error') %}
+        <p class="alert alert-warning" role="status">{{ message }}</p>
     {% endfor %}
 
+    {% if is_granted('IS_AUTHENTICATED_2FA_IN_PROGRESS') %}
+        <h1 class="h3 mb-3">Finish signing in</h1>
+        <a href="{{ path('2fa_login') }}">Continue to two factor authentication</a>
+    {% elseif is_granted('IS_AUTHENTICATED_FULLY') %}
+        <h1 class="h3 mb-3">You’re signed in</h1>
+        <p>Signed in as {{ app.user.userIdentifier }}.</p>
+        <a class="btn btn-primary" href="{{ path('app_home') }}">Go to the main page</a>
+        <twig:LogoutLink class="btn btn-outline-secondary" />
+    {% else %}
     <form method="post">
         {% if error %}
             <div class="alert alert-danger">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
@@ -33,12 +45,7 @@
             Sign in
         </button>
     </form>
-    {% if app.user %}
-        <div class="mb-3">
-            You are logged in as {{ app.user.userIdentifier }}.
-            <twig:LogoutLink/>
-        </div>
-    {% endif %}
     <a href="{{ path('app_register') }}">Create an account</a>
     <a href="{{ path('app_forgot_password_request') }}">Forgot your password?</a>
+    {% endif %}
 {% endblock %}
