@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Admin\Borrow\Service;
 
-use App\Application\Admin\Borrow\Decorator\BaseLateFeeCalculator;
-use App\Application\Admin\Borrow\Decorator\LateFeeCalculatorInterface;
+use App\Application\Admin\Borrow\Strategy\LateFeeCalculator;
 use App\Entity\Book;
 use App\Entity\Borrow;
 use App\Entity\LateFee;
@@ -21,7 +20,7 @@ final class BorrowService
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly BorrowRepository $borrowRepository,
-        private readonly LateFeeCalculatorInterface $feeCalculator,
+        private readonly LateFeeCalculator $feeCalculator,
     ) {
     }
 
@@ -41,7 +40,7 @@ final class BorrowService
             }
 
             $unpaidTotal = $this->getTotalUnpaidLateFeeForUser($user, $now);
-            if (BaseLateFeeCalculator::toCents($unpaidTotal) > 0) {
+            if (LateFeeCalculator::toCents($unpaidTotal) > 0) {
                 throw new DomainException(sprintf('Cannot borrow while unpaid late fees total RM %s.', $unpaidTotal));
             }
 
@@ -108,12 +107,12 @@ final class BorrowService
         $asOf ??= new DateTimeImmutable();
 
         return $this->em->wrapInTransaction(function () use ($borrow, $amount, $reason, $asOf): LateFee {
-            $entryCents = BaseLateFeeCalculator::toCents($amount);
+            $entryCents = LateFeeCalculator::toCents($amount);
             if ($entryCents <= 0) {
                 throw new DomainException('Late fee entry amount must be greater than RM 0.00.');
             }
 
-            $remainingCents = BaseLateFeeCalculator::toCents(
+            $remainingCents = LateFeeCalculator::toCents(
                 $this->feeCalculator->calculateRemainingBalance($borrow, $asOf)
             );
             if ($entryCents > $remainingCents) {
@@ -136,7 +135,7 @@ final class BorrowService
     public function waiveRemainingLateFee(Borrow $borrow, string $reason = 'Waived by staff', ?DateTimeImmutable $asOf = null): ?LateFee
     {
         $remaining = $this->feeCalculator->calculateRemainingBalance($borrow, $asOf);
-        if (BaseLateFeeCalculator::toCents($remaining) <= 0) {
+        if (LateFeeCalculator::toCents($remaining) <= 0) {
             return null;
         }
 
@@ -150,7 +149,7 @@ final class BorrowService
 
         $totalCents = 0;
         foreach ($borrows as $borrow) {
-            $totalCents += BaseLateFeeCalculator::toCents(
+            $totalCents += LateFeeCalculator::toCents(
                 $this->feeCalculator->calculateRemainingBalance($borrow, $now)
             );
         }

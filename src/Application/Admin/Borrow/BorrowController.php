@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Application\Admin\Borrow;
 
-use App\Application\Admin\Borrow\Decorator\LateFeeCalculatorInterface;
 use App\Application\Admin\Borrow\Service\BorrowReminderService;
 use App\Application\Admin\Borrow\Service\BorrowService;
+use App\Application\Admin\Borrow\Strategy\LateFeeCalculator;
 use App\Entity\Borrow;
 use App\Entity\User;
 use DateTimeImmutable;
@@ -23,18 +23,18 @@ final class BorrowController extends AbstractController
 {
     public function __construct(
         private readonly BorrowService $borrowService,
-        private readonly LateFeeCalculatorInterface $feeCalculator,
+        private readonly LateFeeCalculator $feeCalculator,
     ) {
     }
 
     #[Route('/admin/borrows', name: 'app_admin_borrows', methods: ['GET'])]
-    public function index(Request $request, DataTableFactory $dataTableFactory): Response
+    public function index(Request $request, DataTableFactory$dataTableFactory): Response
     {
         if (!$this->isGranted('ROLE_ADMIN') && !$this->isGranted('ROLE_STAFF')) {
             throw $this->createAccessDeniedException();
         }
 
-        $table = $dataTableFactory->createFromType(BorrowTableType::class)
+        $table =$dataTableFactory->createFromType(BorrowTableType::class)
             ->handleRequest($request);
 
         if ($table->isCallback()) {
@@ -53,7 +53,7 @@ final class BorrowController extends AbstractController
             return $this->json(['status' => 'F', 'message' => 'Forbidden'], Response::HTTP_FORBIDDEN);
         }
 
-        $result = $reminderService->sendAllReminders();
+        $result =$reminderService->sendAllReminders();
 
         return $this->json([
             'status' => 'S',
@@ -73,14 +73,12 @@ final class BorrowController extends AbstractController
             return $this->json(['status' => 'F', 'message' => 'Forbidden'], Response::HTTP_FORBIDDEN);
         }
 
-        $payload = json_decode($request->getContent(), true) ?: [];
-        $action = (string) ($payload['action'] ?? 'pay');
-        $reason = (string) ($payload['reason'] ?? ($action === 'waive' ? 'Waived by staff' : 'Late fee payment'));
+        $payload = json_decode($request->getContent(), true) ?: [];$action = (string) ($payload['action'] ?? 'pay');$reason = (string) ($payload['reason'] ?? ($action === 'waive' ? 'Waived by staff' : 'Late fee payment'));
 
         try {
-            $entry = $action === 'waive'
-                ? $this->borrowService->waiveRemainingLateFee($borrow, $reason)
-                : $this->borrowService->recordLateFeeEntry($borrow, (string) ($payload['amount'] ?? '0.00'), $reason);
+            $entry =$action === 'waive'
+                ? $this->borrowService->waiveRemainingLateFee($borrow,$reason)
+                : $this->borrowService->recordLateFeeEntry($borrow, (string) ($payload['amount'] ?? '0.00'),$reason);
 
             return $this->json([
                 'status' => 'S',
@@ -119,9 +117,9 @@ final class BorrowController extends AbstractController
             'status' => $status->value,
             'statusLabel' => $status->label(),
             'daysOverdue' => $borrow->getDaysOverdue($asOf),
-            'expectedLateFee' => $this->feeCalculator->calculateExpectedFee($borrow, $asOf),
+            'expectedLateFee' => $this->feeCalculator->calculateExpectedFee($borrow,$asOf),
             'settledLateFee' => $this->feeCalculator->calculateSettledFee($borrow),
-            'remainingLateFee' => $this->feeCalculator->calculateRemainingBalance($borrow, $asOf),
+            'remainingLateFee' => $this->feeCalculator->calculateRemainingBalance($borrow,$asOf),
         ];
     }
 }

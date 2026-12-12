@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Application\User\Borrow;
 
-use App\Application\Admin\Borrow\Decorator\LateFeeCalculatorInterface;
 use App\Application\Admin\Borrow\Service\BorrowService;
+use App\Application\Admin\Borrow\Strategy\LateFeeCalculator;
 use App\Entity\Book;
 use App\Entity\Borrow;
 use App\Entity\User;
@@ -24,8 +24,18 @@ final class BorrowController extends AbstractController
     public function __construct(
         private readonly BorrowService $borrowService,
         private readonly BorrowRepository $borrowRepository,
-        private readonly LateFeeCalculatorInterface $feeCalculator,
+        private readonly LateFeeCalculator $feeCalculator,
     ) {
+    }
+
+    #[Route('/borrows', name: 'app_user_borrows', methods: ['GET'])]
+    public function index(#[CurrentUser] ?User $currentUser): Response
+    {
+        if (!$currentUser instanceof User) {
+            return $this->redirectToRoute('app_login');
+        }
+
+        return $this->render('user/borrows.html.twig');
     }
 
     #[Route('/api/borrows/me', name: 'api_borrow_my_history', methods: ['GET'])]
