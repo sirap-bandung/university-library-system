@@ -8,10 +8,8 @@ use App\Entity\Borrow;
 use App\Entity\User;
 use DateTimeImmutable;
 use Symfony\Component\DependencyInjection\Attribute\AsDecorator;
-use Symfony\Component\DependencyInjection\Attribute\DecoratorPriority;
 
-#[AsDecorator(decorates: BaseLateFeeCalculator::class)]
-#[DecoratorPriority(10)]
+#[AsDecorator(decorates: BaseLateFeeCalculator::class, priority: 10)]
 final class RoleRateLateFeeDecorator implements LateFeeCalculatorInterface
 {
     private const STUDENT_DAILY_RATE_CENTS = 50;   // RM 0.50/day
