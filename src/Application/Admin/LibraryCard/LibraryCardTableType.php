@@ -15,6 +15,7 @@ use Omines\DataTablesBundle\DataTable;
 use Omines\DataTablesBundle\DataTableTypeInterface;
 use Override;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 /**
  * @api
@@ -23,6 +24,7 @@ final readonly class LibraryCardTableType implements DataTableTypeInterface
 {
     public function __construct(
         private UrlGeneratorInterface $urlGenerator,
+        private CsrfTokenManagerInterface $csrfTokenManager,
     ) {
     }
 
@@ -34,6 +36,26 @@ final readonly class LibraryCardTableType implements DataTableTypeInterface
         );
 
         return "<a class='stretched-link theme-inverse underline-opacity-20 hover:underline-opacity-100' href='$href'>#$value</a>";
+    }
+
+    public function generateRenewForm(int $userId): string
+    {
+        $action = htmlspecialchars(
+            $this->urlGenerator->generate('app_admin_librarycard_renew', ['id' => $userId]),
+            ENT_QUOTES | ENT_SUBSTITUTE,
+            'UTF-8',
+        );
+        $token = htmlspecialchars(
+            $this->csrfTokenManager->getToken('renew_library_card_' . $userId)->getValue(),
+            ENT_QUOTES | ENT_SUBSTITUTE,
+            'UTF-8',
+        );
+
+        return sprintf(
+            '<form method="post" action="%s" class="d-inline position-relative z-2" onsubmit="return confirm(\'Renew this user’s card? The new expiry will be one year from the current expiry, or from today if it has expired.\')"><input type="hidden" name="_token" value="%s"><button class="btn btn-sm btn-solid theme-primary" type="submit">Renew</button></form>',
+            $action,
+            $token,
+        );
     }
 
     #[Override]
@@ -73,16 +95,27 @@ final readonly class LibraryCardTableType implements DataTableTypeInterface
                 'format' => 'Y-m-d H:i:s',
                 'globalSearchable' => false,
             ])
+            ->add('renew', TextColumn::class, [
+                'label' => 'Renew',
+                'propertyPath' => '[0].id',
+                'field' => null,
+                'className' => 'text-end',
+                'orderable' => false,
+                'searchable' => false,
+                'render' => [$this, 'generateRenewForm'],
+            ])
             ->createAdapter(GroupedByORMAdapter::class, [
                 'entity' => User::class,
                 'query' => [
                     static function (QueryBuilder $builder): void {
                         $builder
-                            ->select('user', 'libraryCard', 'max(renewals.expiresAt) AS latestExpiry')
+                            ->select(
+                                'user',
+                                'libraryCard',
+                                '(SELECT MAX(renewal.expiresAt) FROM App\\Entity\\CardRenewal renewal WHERE IDENTITY(renewal.libraryCard) = user.id) AS latestExpiry',
+                            )
                             ->from(User::class, 'user')
-                            ->leftJoin('user.libraryCard', 'libraryCard')
-                            ->join('libraryCard.renewals', 'renewals')
-                            ->groupBy('user', 'libraryCard');
+                            ->innerJoin('user.libraryCard', 'libraryCard');
                     },
                     new SearchCriteriaProvider(),
                 ],
