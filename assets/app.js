@@ -10,6 +10,8 @@ import 'vanilla-calendar-pro';
 import 'bootstrap';
 
 import $ from 'jquery';
+// Omines DataTables uses this helper when reading saved state from the URL.
+$.isArray ??= Array.isArray;
 window.jQuery = window.$ = $;
 
 import { path, url } from './router.js';
