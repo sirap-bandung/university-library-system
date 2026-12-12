@@ -1,0 +1,61 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Security\Voter;
+
+use App\Entity\User;
+use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Authorization\Voter\Vote;
+use Symfony\Component\Security\Core\Authorization\Voter\Voter;
+
+/**
+ * @extends Voter<string, User|null>
+ */
+final class UserManagementVoter extends Voter
+{
+    public const string USER_LIST = 'USER_LIST';
+    public const string USER_ADMIN = 'USER_ADMIN';
+    public const string USER_VIEW = 'USER_VIEW';
+
+    /** @return array<string, string> */
+    public static function visibleRoleChoices(bool $admin): array
+    {
+        $choices = ['Student' => User::ROLE_STUDENT, 'Lecturer' => User::ROLE_LECTURER, 'Staff' => User::ROLE_STAFF];
+        if ($admin) {
+            $choices['Admin'] = User::ROLE_ADMIN;
+        }
+
+        return $choices;
+    }
+
+    #[\Override]
+    protected function supports(string $attribute, mixed $subject): bool
+    {
+        return match ($attribute) {
+            self::USER_LIST, self::USER_ADMIN => $subject === null,
+            self::USER_VIEW => $subject instanceof User,
+            default => false,
+        };
+    }
+
+    #[\Override]
+    protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
+    {
+        $actor = $token->getUser();
+        if (!$actor instanceof User || $actor->getDeletedAt() !== null) {
+            return false;
+        }
+
+        if (in_array(User::ROLE_ADMIN, $actor->getRoles(), true)) {
+            return true;
+        }
+
+        if (!in_array(User::ROLE_STAFF, $actor->getRoles(), true)) {
+            return false;
+        }
+
+        return $attribute === self::USER_LIST
+            || ($subject instanceof User && !in_array(User::ROLE_ADMIN, $subject->getRoles(), true));
+    }
+}
