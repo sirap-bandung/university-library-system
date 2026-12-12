@@ -14,10 +14,12 @@
             <script>alert({{ message|json_encode|raw }});</script>
         {% endfor %}
 
-        {% include 'admin/librarycard_components/RecordsDataTable.html.twig' with {
-            id: 'librarycards-table',
-            datatable: datatable,
-            createUrl: path('app_admin_librarycard_register')
-        } %}
+        <twig:Admin:RecordsDataTable
+            id="librarycards-table"
+            datatable="{{ datatable }}"
+            onClickRecordRoute="app_admin_librarycard"
+            createLabel="Register card"
+            createUrl="{{ path('app_admin_librarycard_register') }}"
+        />
     </div>
 {% endblock %}
