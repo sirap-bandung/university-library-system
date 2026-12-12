@@ -23,9 +23,9 @@ final readonly class AttendeeEmailLookup
 
         $addresses = array_values(array_unique(array_map('strtolower', $emails)));
         $count = $this->em->createQueryBuilder()
-            ->select('COUNT(DISTINCT LOWER(attendee.email))')
+            ->select('COUNT(DISTINCT attendee.email)')
             ->from(User::class, 'attendee')
-            ->where('LOWER(attendee.email) IN (:emails)')
+            ->where('attendee.email IN (:emails)')
             ->andWhere('attendee.deletedAt IS NULL')
             ->setParameter('emails', $addresses, ArrayParameterType::STRING)
             ->getQuery()

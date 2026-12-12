@@ -59,8 +59,11 @@ final class BookingController extends AbstractController
     #[Route('/booking/{id}', name: 'app_booking_view', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function view(int $id, #[CurrentUser] User $user): Response
     {
+        $booking = $this->em->getRepository(Booking::class)->findOneBy(['id' => $id, 'user' => $user])
+            ?? throw $this->createNotFoundException('Booking not found.');
+
         return $this->render('user/booking/view.html.twig', [
-            'booking' => $this->findOwnedBooking($id, $user),
+            'booking' => $booking,
             'timezone' => $this->timezone,
             'timezoneLabel' => $this->availability->getTimezoneLabel(),
         ]);
@@ -69,7 +72,9 @@ final class BookingController extends AbstractController
     #[Route('/booking/{id}/cancel', name: 'app_booking_cancel', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
     public function cancel(int $id, #[CurrentUser] User $user, Request $request, BookingCancellationServices $cancellation): Response
     {
-        $booking = $this->findOwnedBooking($id, $user);
+        $booking = $this->em->getRepository(Booking::class)->findOneBy(['id' => $id, 'user' => $user])
+            ?? throw $this->createNotFoundException('Booking not found.');
+
         if ($booking->isCancelled()) {
             return $this->redirectToRoute('app_booking_view', ['id' => $id], Response::HTTP_SEE_OTHER);
         }
@@ -163,12 +168,5 @@ final class BookingController extends AbstractController
             'attendeeCount' => $attendeeCount,
             'form' => $form,
         ]);
-    }
-
-    private function findOwnedBooking(int $id, User $user): Booking
-    {
-        $booking = $this->em->getRepository(Booking::class)->findOneBy(['id' => $id, 'user' => $user]);
-
-        return $booking ?? throw $this->createNotFoundException('Booking not found.');
     }
 }
