@@ -10,6 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final class ManageUsersTest extends WebTestCase
 {
@@ -308,7 +309,7 @@ final class ManageUsersTest extends WebTestCase
 
         $this->client->request('GET', $url);
         self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('main form');
+        self::assertSelectorExists('main a[href$="/edit"]');
         $this->client->request('POST', $url);
         self::assertResponseStatusCodeSame(405);
     }
@@ -348,6 +349,120 @@ final class ManageUsersTest extends WebTestCase
         $this->signInAs([User::ROLE_STAFF]);
         $this->client->request('GET', $url);
         self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testStaffCannotOpenOrSubmitAnyAdminMutation(): void
+    {
+        $this->signInAs([User::ROLE_STAFF]);
+        foreach (['admin', 'lecturer and admin'] as $name) {
+            $id = $this->targets[$name]->id;
+            foreach (['GET' => ['', '/edit', '/role'], 'POST' => ['/edit', '/role', '/block']] as $method => $paths) {
+                foreach ($paths as $path) {
+                    $this->client->request($method, '/admin/users/'.$id.$path);
+                    self::assertResponseStatusCodeSame(403);
+                }
+            }
+        }
+    }
+
+    #[TestWith([User::ROLE_STAFF, User::ROLE_STAFF])]
+    #[TestWith([User::ROLE_ADMIN, User::ROLE_ADMIN])]
+    public function testEligibleActorsCanCreateAccounts(string $actorRole, string $newRole): void
+    {
+        $this->signInAs([$actorRole]);
+        $this->client->request('GET', '/admin/users/new');
+        if ($actorRole === User::ROLE_STAFF) {
+            self::assertSelectorNotExists('#user_registration_dto_role option[value="ROLE_ADMIN"]');
+        }
+        $username = $this->prefix.'_created';
+        $this->client->submitForm('Create account', [
+            'user_registration_dto[username]' => $username,
+            'user_registration_dto[email]' => $username.'@example.test',
+            'user_registration_dto[role]' => $newRole,
+            'user_registration_dto[plainPassword][first]' => 'temporary-test-password',
+            'user_registration_dto[plainPassword][second]' => 'temporary-test-password',
+        ], serverParameters: ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
+        $created = self::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['username' => $username]);
+        self::assertInstanceOf(User::class, $created);
+        self::assertResponseRedirects('/admin/users/'.$created->id, 303);
+        self::assertSame([$newRole], $created->roles);
+        self::assertNotSame('temporary-test-password', $created->password);
+    }
+
+    public function testStaffCanRenameAndChangeANonAdminRoleButCannotGrantAdmin(): void
+    {
+        $this->signInAs([User::ROLE_STAFF]);
+        $target = $this->targets['staff'];
+        $path = '/admin/users/'.$target->id;
+        $this->client->request('GET', $path.'/edit');
+        $this->client->submitForm('Save changes', ['account_details_dto[username]' => $this->prefix.'_renamed'], serverParameters: ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
+        self::assertResponseRedirects($path, 303);
+
+        $this->client->request('GET', $path.'/role');
+        $this->client->submitForm('Save changes', ['form[role]' => User::ROLE_LECTURER], serverParameters: ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
+        self::assertResponseRedirects($path, 303);
+
+        $form = $this->client->request('GET', $path.'/role')->selectButton('Save changes')->form();
+        $form->disableValidation();
+        $this->client->submit($form, ['form[role]' => User::ROLE_ADMIN], ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
+        self::assertResponseStatusCodeSame(422);
+
+        $updated = self::getContainer()->get(EntityManagerInterface::class)->find(User::class, $target->id);
+        self::assertSame([User::ROLE_LECTURER], $updated->roles);
+        self::assertSame($this->prefix.'_renamed', $updated->username);
+        self::assertSame($target->email, $updated->email);
+        self::assertSame($target->password, $updated->password);
+    }
+
+    public function testBlockingPreservesTheAccountAndRejectsOldAndNewSignIns(): void
+    {
+        $target = $this->targets['staff'];
+        $target->password = self::getContainer()->get(UserPasswordHasherInterface::class)->hashPassword($target, 'blocking-test-password');
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $this->client->request('GET', '/login');
+        $this->client->submitForm('Sign in', [
+            '_username' => $target->email,
+            '_password' => 'blocking-test-password',
+            '_remember_me' => true,
+        ], serverParameters: ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
+        self::assertResponseRedirects('/');
+        $originalCookies = $this->client->getCookieJar()->all();
+        self::assertNotNull($this->client->getCookieJar()->get('REMEMBERME'));
+        $this->client->restart();
+        $actor = $this->signInAs([User::ROLE_STAFF]);
+        $path = '/admin/users/'.$target->id;
+        $this->client->request('POST', $path.'/block');
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('POST', '/admin/users/'.$actor->id.'/block');
+        self::assertResponseStatusCodeSame(403);
+
+        $this->client->request('GET', $path);
+        $this->client->submitForm('Block account', serverParameters: ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
+        self::assertResponseRedirects($path, 303);
+        $this->client->followRedirect();
+        self::assertSelectorTextSame('#user-status', 'Blocked');
+        self::assertSelectorNotExists('form[action$="/block"]');
+        $this->client->request('POST', $path.'/block');
+        self::assertResponseStatusCodeSame(403);
+
+        self::ensureKernelShutdown();
+        $blockedBrowser = self::createClient(['debug' => false]);
+        foreach ($originalCookies as $cookie) {
+            $blockedBrowser->getCookieJar()->set($cookie);
+        }
+        $blockedBrowser->request('GET', '/account');
+        self::assertResponseRedirects('/login');
+
+        $blockedBrowser->followRedirect();
+        $blockedBrowser->submitForm('Sign in', [
+            '_username' => $target->email,
+            '_password' => 'blocking-test-password',
+        ], serverParameters: ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
+        self::assertResponseRedirects('/login');
+
+        $blocked = self::getContainer()->get(EntityManagerInterface::class)->find(User::class, $target->id);
+        self::assertNotNull($blocked->blockedAt);
+        self::assertNull($blocked->getDeletedAt());
     }
 
     /** @param list<string> $roles */

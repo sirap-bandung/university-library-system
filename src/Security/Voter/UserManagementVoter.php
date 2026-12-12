@@ -47,7 +47,7 @@ final class UserManagementVoter extends Voter
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
         $actor = $token->getUser();
-        if (!$actor instanceof User || $actor->getDeletedAt() !== null) {
+        if (!$actor instanceof User || !$actor->isActive()) {
             return false;
         }
 
@@ -64,7 +64,7 @@ final class UserManagementVoter extends Voter
     {
         return match ($attribute) {
             self::USER_LIST, self::USER_ADMIN, self::USER_VIEW, self::USER_CREATE => true,
-            self::USER_EDIT, self::USER_CHANGE_ROLE => $target !== null && $target->getDeletedAt() === null,
+            self::USER_EDIT, self::USER_CHANGE_ROLE => $target !== null && $target->isActive(),
             self::USER_BLOCK => $target !== null && $this->canBlock($actor, $target),
             default => false,
         };
@@ -82,7 +82,7 @@ final class UserManagementVoter extends Voter
 
         return match ($attribute) {
             self::USER_VIEW => true,
-            self::USER_EDIT, self::USER_CHANGE_ROLE => $target->getDeletedAt() === null,
+            self::USER_EDIT, self::USER_CHANGE_ROLE => $target->isActive(),
             self::USER_BLOCK => $this->canBlock($actor, $target),
             default => false,
         };
@@ -90,7 +90,7 @@ final class UserManagementVoter extends Voter
 
     private function canBlock(User $actor, User $target): bool
     {
-        return $target->getDeletedAt() === null
+        return $target->isActive()
             && $actor !== $target
             && ($actor->id === null || $actor->id !== $target->id);
     }

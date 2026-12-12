@@ -1,0 +1,17 @@
+{% extends '@Admin/layout.html.twig' %}
+
+{% block title %}{{ title }} · Users{% endblock %}
+
+{% block content %}
+    <div class="container px-0">
+        <a href="{{ user is defined ? path('app_admin_user_view', {id: user.id}) : path('app_admin_users') }}">Back</a>
+        <h1 class="h2 mt-3">{{ title }}</h1>
+        {% if user is defined %}
+            <p>{{ user.username }}</p>
+        {% endif %}
+        {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <button class="btn btn-primary" type="submit">{{ user is defined ? 'Save changes' : 'Create account' }}</button>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

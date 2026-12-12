@@ -45,6 +45,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
     #[ORM\Column]
     public bool $emailVerified = false;
 
+    #[ORM\Column(nullable: true)]
+    public ?\DateTimeImmutable $blockedAt = null;
+
     #[ORM\Column(length: 32, nullable: true)]
     public ?string $emailVerificationNonce = null;
 
@@ -107,6 +110,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
     public function getPassword(): ?string
     {
         return $this->password;
+    }
+
+    public function isActive(): bool
+    {
+        return $this->blockedAt === null && $this->getDeletedAt() === null;
     }
 
     #[Override]

@@ -68,7 +68,9 @@ final readonly class UserTableType implements DataTableTypeInterface
                 'field' => 'user.deletedAt',
                 'searchable' => false,
                 'orderable' => false,
-                'data' => static fn (User $user): string => $user->getDeletedAt() === null ? 'Active' : 'Deleted',
+                'data' => static fn (User $user): string => $user->getDeletedAt() !== null
+                    ? 'Deleted'
+                    : ($user->blockedAt !== null ? 'Blocked' : 'Active'),
             ])
             ->createAdapter(ORMAdapter::class, [
                 'entity' => User::class,
@@ -103,7 +105,8 @@ final readonly class UserTableType implements DataTableTypeInterface
 
         match ($filters->status) {
             UserTableFilters::STATUS_DELETED => $builder->andWhere('user.deletedAt IS NOT NULL'),
-            UserTableFilters::STATUS_ACTIVE => $builder->andWhere('user.deletedAt IS NULL'),
+            UserTableFilters::STATUS_BLOCKED => $builder->andWhere('user.deletedAt IS NULL AND user.blockedAt IS NOT NULL'),
+            UserTableFilters::STATUS_ACTIVE => $builder->andWhere('user.deletedAt IS NULL AND user.blockedAt IS NULL'),
             default => null,
         };
     }

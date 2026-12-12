@@ -158,7 +158,7 @@ class ResetPasswordController extends AbstractController
         ]);
 
         // Do not reveal whether a user account was found or not.
-        if ($user === null || !$user->emailVerified) {
+        if ($user === null || !$user->isActive() || !$user->emailVerified) {
             return $this->redirectToRoute('app_check_email');
         }
 

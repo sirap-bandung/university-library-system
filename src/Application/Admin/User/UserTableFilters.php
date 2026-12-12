@@ -11,12 +11,13 @@ use Symfony\Component\Validator\Constraints as Assert;
 final readonly class UserTableFilters
 {
     public const string STATUS_ACTIVE = 'active';
+    public const string STATUS_BLOCKED = 'blocked';
     public const string STATUS_DELETED = 'deleted';
 
     public function __construct(
         #[Assert\Choice(choices: ['', User::ROLE_STUDENT, User::ROLE_LECTURER, User::ROLE_STAFF, User::ROLE_ADMIN])]
         public string $role = '',
-        #[Assert\Choice(choices: ['', self::STATUS_ACTIVE, self::STATUS_DELETED])]
+        #[Assert\Choice(choices: ['', self::STATUS_ACTIVE, self::STATUS_BLOCKED, self::STATUS_DELETED])]
         public string $status = '',
     ) {
     }
