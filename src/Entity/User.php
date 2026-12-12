@@ -83,6 +83,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
     #[ORM\OneToOne(targetEntity: LibraryCard::class, mappedBy: 'user', cascade: ['persist'], orphanRemoval: true)]
     public ?LibraryCard $libraryCard;
 
+    /** @var Collection<int, Enquiry> */
+    #[ORM\OneToMany(targetEntity: Enquiry::class, mappedBy: 'user', cascade: ['persist'], fetch: 'EXTRA_LAZY', orphanRemoval: true)]
+    public Collection $enquiries;
+
     /** @var Collection<int, Booking> */
     #[ORM\OneToMany(targetEntity: Booking::class, mappedBy: 'user', cascade: ['persist'], fetch: 'EXTRA_LAZY', orphanRemoval: true)]
     public Collection $bookings;
@@ -94,6 +98,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
     public function __construct(?int $id = null)
     {
         $this->id = $id;
+        $this->enquiries = new ArrayCollection();
         $this->bookings = new ArrayCollection();
         $this->borrows = new ArrayCollection();
     }
@@ -108,7 +113,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
     public function getRoles(): array
     {
         $roles = $this->roles;
-        // guarantee every user at least has ROLE_USER
         $roles[] = 'ROLE_USER';
 
         return array_unique($roles);
