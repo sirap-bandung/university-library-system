@@ -1,17 +1,44 @@
+{% for message in app.flashes('success') %}
+    <div class="alert alert-success">{{ message }}</div>
+{% endfor %}
 
-{% if user and user.libraryCard %}
+{% for message in app.flashes('error') %}
+    <div class="alert alert-danger">{{ message }}</div>
+{% endfor %}
 
-    <div class="card border-0 shadow-sm rounded-4 p-3"
-         style="max-width: 420px; background: #212529; color: white;">
+{% if user.libraryCard %}
+    {% set latestRenewal = user.libraryCard.renewals|last %}
+    {% set expired = latestRenewal and latestRenewal.expiresAt < date() %}
 
-        {# Header #}
-        <div class="d-flex justify-content-between align-items-center mb-4">
+    <style>
+        #library-card-dialog-{{ user.id }} {
+            border: 0;
+            padding: 0;
+            background: transparent;
+            max-width: calc(100vw - 2rem);
+            overflow: visible;
+        }
 
+        #library-card-dialog-{{ user.id }}::backdrop {
+            background: rgb(0 0 0 / 65%);
+            backdrop-filter: blur(5px);
+        }
+    </style>
+
+    <button class="btn btn-primary mb-3"
+            type="button"
+            onclick="document.getElementById('library-card-dialog-{{ user.id }}').showModal()">
+        Show library card
+    </button>
+
+    <dialog id="library-card-dialog-{{ user.id }}">
+        <div class="card border-0 shadow-sm rounded-4 p-3"
+             style="max-width: 420px; background: #212529; color: white;">
+            <div class="d-flex justify-content-between align-items-center mb-4">
             <div class="d-flex align-items-center gap-2">
                 <div class="bg-white text-dark rounded-3 p-2">
                     <i class="bi bi-book-half fs-5"></i>
                 </div>
-
                 <div>
                     <div class="fw-bold text-white">LIBRARY</div>
                     <small class="text-white-50">MEMBERSHIP CARD</small>
@@ -24,66 +51,75 @@
                 <span class="rounded-1" style="background:#FBBC05;width:12px;height:8px"></span>
                 <span class="rounded-1" style="background:#34A853;width:12px;height:8px"></span>
             </div>
+            </div>
 
-        </div>
+            <div class="mb-4">
+                <small class="text-white-50 text-uppercase">Card Holder</small>
+                <h4 class="fw-semibold text-white mb-0">{{ user.libraryCard.cardHolderName }}</h4>
+            </div>
 
-        {# Card Holder #}
-        <div class="mb-4">
-            <small class="text-white-50 text-uppercase">
-                Card Holder
-            </small>
-
-            <h4 class="fw-semibold text-white mb-0">
-                {{ user.libraryCard.cardHolderName }}
-            </h4>
-        </div>
-
-        {# Card Information #}
-        <div class="row">
-
+            <div class="row">
             <div class="col-6">
-                <small class="text-white-50 text-uppercase">
-                    Member ID
-                </small>
-
-                <div class="fw-semibold text-white">
-                    #{{ user.id }}
-                </div>
+                <small class="text-white-50 text-uppercase">Member ID</small>
+                <div class="fw-semibold text-white">#{{ user.id }}</div>
             </div>
 
             <div class="col-6">
-                <small class="text-white-50 text-uppercase">
-                    Valid Until
-                </small>
-
+                <small class="text-white-50 text-uppercase">Card expires at</small>
                 <div class="fw-semibold text-white">
-                    {% set latestRenewal = user.libraryCard.renewals|last %}
-
                     {% if latestRenewal %}
-                        {{ latestRenewal.expiresAt|date('d M Y') }}
+                        {{ latestRenewal.expiresAt|date('Y-m-d H:i:s') }}
+                        <span class="badge {{ expired ? 'text-bg-danger' : 'text-bg-success' }}">
+                            {{ expired ? 'Expired' : 'Active' }}
+                        </span>
                     {% else %}
                         No renewal record
                     {% endif %}
                 </div>
             </div>
 
+            <div class="col-12 mt-3">
+                <small class="text-white-50 text-uppercase">Created at</small>
+                <div class="fw-semibold text-white">{{ user.libraryCard.createdAt|date('Y-m-d H:i:s') }}</div>
+            </div>
+            </div>
+
+            <div class="border-top border-secondary mt-3 pt-2 d-flex justify-content-between align-items-center">
+                <small class="text-white-50 fw-semibold">HORIZON LIBRARY</small>
+                <i class="bi bi-person-vcard fs-4 text-white"></i>
+            </div>
         </div>
 
-        {# Footer #}
-        <div class="border-top border-secondary mt-3 pt-2 d-flex justify-content-between align-items-center">
-            <small class="text-white-50 fw-semibold">
-                HORIZON LIBRARY
-            </small>
+        <form method="post" action="{{ path('app_profile_library_card_renew') }}" class="mt-3 text-center">
+            <input type="hidden" name="_token" value="{{ csrf_token('library_card_renew') }}">
+            <button type="submit"
+                    class="btn btn-light"
+                    {% if not expired %}disabled aria-disabled="true" title="Available after the card expires"{% endif %}>
+                Renew library card
+            </button>
+        </form>
 
-            <i class="bi bi-person-vcard fs-4 text-white"></i>
-        </div>
-
-    </div>
-
+        <form method="dialog" class="mt-2 text-center">
+            <button type="submit" class="btn btn-outline-light">Close</button>
+        </form>
+    </dialog>
 {% else %}
-
     <div class="alert alert-warning">
-        You don't have a library card yet.
-    </div>
+        <p>You don't have a library card yet.</p>
 
+        <form method="post" action="{{ path('app_profile_library_card_register') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('library_card_register') }}">
+
+            <label for="card-holder-name" class="form-label">Full name for your library card</label>
+            <input id="card-holder-name"
+                   type="text"
+                   name="cardHolderName"
+                   class="form-control mb-3"
+                   maxlength="255"
+                   autocomplete="name"
+                   required>
+
+            <button type="submit" class="btn btn-primary">Register for a library card</button>
+        </form>
+    </div>
 {% endif %}
