@@ -1,0 +1,77 @@
+{% extends '@User/layout.html.twig' %}
+
+{% block title %}Edit personal details{% endblock %}
+
+{% block content %}
+    <div class="account-page container mx-auto px-3 py-4">
+        <a class="d-inline-block mb-3" href="{{ path('app_account') }}">Back to profile</a>
+        <h1 class="h2 mb-3">Account settings</h1>
+
+        <section class="card mb-3" aria-labelledby="username-heading">
+            <div class="card-body">
+                <h2 class="h5 mb-3" id="username-heading">Username</h2>
+                {% for message in app.flashes('account_username') %}
+                    <p class="alert alert-success" role="status">{{ message }}</p>
+                {% endfor %}
+
+                {{ form_start(form) }}
+                {{ form_errors(form) }}
+                {{ form_row(form.username) }}
+                <button type="submit" class="btn btn-primary">Save username</button>
+                {{ form_end(form) }}
+            </div>
+        </section>
+
+        <section class="card mb-3" aria-labelledby="email-heading">
+            <div class="card-body">
+                <h2 class="h5 mb-3" id="email-heading">Email address</h2>
+                <p class="text-break">
+                    {{ app.user.email }}
+                    <span class="badge border text-body">
+                        {{ app.user.emailVerified ? 'Verified' : 'Unverified' }}
+                    </span>
+                </p>
+                {% if app.user.emailVerified %}
+                    <p>Your current email stays active until you confirm the new address.</p>
+                {% else %}
+                    {{ include('@User/components/Profile/VerifyEmailForm.html.twig', {button_class: 'btn btn-outline-secondary mb-2'}) }}
+                    <p>Enter your new email address and current password. Use the new address the next time you sign in.</p>
+                {% endif %}
+                {% for message in app.flashes('account_email') %}
+                    <p class="alert alert-success" role="status">{{ message }}</p>
+                {% endfor %}
+
+                {{ form_start(emailForm) }}
+                {{ form_errors(emailForm) }}
+                {{ form_row(emailForm.email) }}
+                {{ form_row(emailForm.currentPassword) }}
+                <button type="submit" class="btn btn-primary">{{ app.user.emailVerified ? 'Send verification link' : 'Update email address' }}</button>
+                {{ form_end(emailForm) }}
+            </div>
+        </section>
+
+        <section class="card" aria-labelledby="password-heading">
+            <div class="card-body">
+                <h2 class="h5 mb-3" id="password-heading">Password</h2>
+
+                {{ form_start(passwordForm) }}
+                {{ form_errors(passwordForm) }}
+                {{ form_row(passwordForm.currentPassword) }}
+                {{ form_errors(passwordForm.plainPassword) }}
+                {{ form_row(passwordForm.plainPassword.first) }}
+                {{ form_row(passwordForm.plainPassword.second, {label: 'Confirm new password'}) }}
+                <button type="submit" class="btn btn-primary">Change password</button>
+                {{ form_end(passwordForm) }}
+            </div>
+        </section>
+        <section class="card mt-3" aria-labelledby="email-two-factor-heading">
+            <div class="card-body">
+                <h2 class="h5 mb-3" id="email-two-factor-heading">Email sign-in codes</h2>
+                {{ form_start(emailTwoFactorForm) }}
+                    {{ form_widget(emailTwoFactorForm) }}
+                    <button type="submit" class="btn btn-primary">Save email sign-in preference</button>
+                {{ form_end(emailTwoFactorForm) }}
+            </div>
+        </section>
+    </div>
+{% endblock %}
