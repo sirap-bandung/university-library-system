@@ -8,6 +8,7 @@
 <!--suppress ES6UnusedImports -->
 <script type="module">
     import { DataTable } from 'datatables.net';
+    import 'datatables.net-buttons-dt';
     import '{{ asset('bundles/datatables/js/datatables.js') }}';
 
     $(function () {
@@ -18,7 +19,23 @@
                 topEnd: ['search', () => document.getElementById('{{ id|e('js') }}-create').content.firstElementChild.cloneNode(true)]
             },
             {% endif %}
-            createdRow: function( row, _1, _2) {
+            {#layout: {#}
+            {#    topEnd: {#}
+            {#        search: {},#}
+            {#        buttons: [#}
+            {#            {% if createUrl %}#}
+            {#            {#}
+            {#                text: {{ createLabel }},#}
+            {#                className: 'btn btn-solid theme-primary',#}
+            {#                action: function (_1, _2, _3, _4) {#}
+            {#                    window.location.href = {{ createUrl }}#}
+            {#                }#}
+            {#            }#}
+            {#            {% endif %}#}
+            {#        ]#}
+            {#    }#}
+            {#},#}
+            createdRow: function (row, _1, _2) {
                 $(row).addClass('position-relative');
             }
         });
