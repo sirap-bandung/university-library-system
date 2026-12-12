@@ -1,5 +1,6 @@
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'datatables.net-dt/css/dataTables.dataTables.min.css';
+import 'datatables.net-buttons-dt/css/buttons.dataTables.min.css';
 import 'select2/dist/css/select2.min.css';
 import 'vanilla-calendar-pro/styles/index.min.css';
 import '@fortawesome/fontawesome-free/css/fontawesome.min.css';
