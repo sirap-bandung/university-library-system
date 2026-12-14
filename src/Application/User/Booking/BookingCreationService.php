@@ -119,8 +119,7 @@ final readonly class BookingCreationService
         });
 
         if ($result instanceof Booking) {
-            assert($result->id !== null);
-            $this->eventHub->publish(new BookingCreatedEvent($result->id));
+            $this->eventHub->publish(new BookingCreatedEvent($result));
         }
 
         return $result;
