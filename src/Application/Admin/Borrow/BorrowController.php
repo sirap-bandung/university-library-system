@@ -113,7 +113,7 @@ final class BorrowController extends AbstractController
     }
 
     #[Route(
-        '/api/borrows/books',
+        '/api/borrows/users/stats',
         name: 'api_borrow_user_books_stats',
         methods: ['GET']
     )]
